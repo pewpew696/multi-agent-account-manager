@@ -357,49 +357,17 @@ impl SessionManager {
       .query_pairs()
       .find(|(key, _)| key == "nonce")
       .map(|(_, v)| v.into_owned());
+    // Security: only accept a callback whose nonce exactly matches an
+    // unexpired pending login. No single-pending or waiting-account fallback:
+    // cue:// is an unverified custom scheme any app/site can invoke.
     let (pending, expected_nonce) = {
       let mut state = self.cue_login_state.lock().unwrap();
       let now = std::time::Instant::now();
       state.nonces.retain(|_, p| p.expires_at > now);
-      if let Some(ref n) = nonce {
-        if let Some(p) = state.nonces.remove(n.as_str()) {
-          (Some(p), Some(n.clone()))
-        } else if state.nonces.len() == 1 {
-          let only_key = state.nonces.keys().next().cloned();
-          let p = only_key.and_then(|k| state.nonces.remove(&k));
-          (p, None)
-        } else {
-          (None, None)
-        }
-      } else if state.nonces.len() == 1 {
-        let only_key = state.nonces.keys().next().cloned();
-        let p = only_key.and_then(|k| state.nonces.remove(&k));
-        (p, None)
-      } else {
-        (None, None)
+      match nonce.as_deref().and_then(|n| state.nonces.remove(n).map(|p| (p, n.to_string()))) {
+        Some((p, n)) => (Some(p), Some(n)),
+        None => (None, None),
       }
-    };
-
-    let fallback_uuid = if pending.is_none() {
-      let locked = self.inner.lock().await;
-      if let Some(w) = locked.cue_browser_waiting_uuid.clone() {
-        Some(w)
-      } else {
-        let pending_cues: Vec<String> = locked
-          .store
-          .accounts
-          .iter()
-          .filter(|a| a.provider_id.is_cue() && a.auth_state != AuthState::Authenticated)
-          .map(|a| a.uuid.clone())
-          .collect();
-        if pending_cues.len() == 1 {
-          pending_cues.into_iter().next()
-        } else {
-          None
-        }
-      }
-    } else {
-      None
     };
 
     let (target_uuid, expired, waiter) = if let Some(p) = pending {
@@ -408,8 +376,6 @@ impl SessionManager {
         p.expires_at <= std::time::Instant::now(),
         Some(p.waiter),
       )
-    } else if let Some(uuid) = fallback_uuid {
-      (uuid, false, None)
     } else {
       let snap = {
         let mut locked = self.inner.lock().await;

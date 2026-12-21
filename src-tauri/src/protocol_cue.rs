@@ -109,17 +109,18 @@ pub fn extract_cue_callback_credential(
   {
     return Err(format!("Cue 登录未完成: {err}"));
   }
-  if let Some(expected) = expected_nonce.filter(|s| !s.is_empty()) {
-    if let Some(actual) = parsed
-      .query_pairs()
-      .find(|(k, _)| k == "nonce")
-      .map(|(_, v)| v.trim().to_string())
-      .filter(|s| !s.is_empty())
-    {
-      if actual != expected {
-        return Err("Cue 登录回调 nonce 校验失败".to_string());
-      }
-    }
+  // Security: a nonce is mandatory and must match exactly. A missing
+  // expected or actual nonce is a failure, not a bypass.
+  let expected = expected_nonce.filter(|s| !s.is_empty())
+    .ok_or_else(|| "Cue 登录回调缺少待验证 nonce".to_string())?;
+  let actual = parsed
+    .query_pairs()
+    .find(|(k, _)| k == "nonce")
+    .map(|(_, v)| v.trim().to_string())
+    .filter(|s| !s.is_empty())
+    .ok_or_else(|| "Cue 登录回调 nonce 校验失败".to_string())?;
+  if actual != expected {
+    return Err("Cue 登录回调 nonce 校验失败".to_string());
   }
   for (k, v) in parsed.query_pairs() {
     let val = decode_cookie_value(v.trim());
@@ -2523,12 +2524,12 @@ mod tests {
       ),
       Ok(CueCallbackCredential::SessionToken("tok_abc".to_string()))
     );
-    assert_eq!(
+    assert!(
       extract_cue_callback_credential(
         "cuedev://oauth/desktop-callback?login_code=code_123",
         Some("n1")
-      ),
-      Ok(CueCallbackCredential::LoginCode("code_123".to_string()))
+      )
+      .is_err()
     );
     assert!(
       extract_cue_callback_credential(
@@ -2537,12 +2538,12 @@ mod tests {
       )
       .is_err()
     );
-    assert_eq!(
+    assert!(
       extract_cue_callback_credential(
         "cue://oauth/desktop-callback#cue_session_id=frag_tok",
         None
-      ),
-      Ok(CueCallbackCredential::SessionToken("frag_tok".to_string()))
+      )
+      .is_err()
     );
   }
 

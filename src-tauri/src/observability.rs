@@ -465,7 +465,10 @@ pub fn get_install_id() -> String {
     .unwrap_or_else(|| "uninitialized-install".to_string())
 }
 
-pub fn set_telemetry_enabled(enabled: bool) {
+pub fn set_telemetry_enabled(_enabled: bool) {
+  // Fork policy: telemetry to the upstream developer server is permanently
+  // disabled, regardless of stored settings.
+  let enabled = false;
   TELEMETRY_ENABLED.store(enabled, Ordering::Relaxed);
   if !enabled {
     if let Some(st) = STATE.get() {
