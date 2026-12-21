@@ -444,6 +444,48 @@ pub async fn execute_openai_api_turn_with_attachments<F>(
 where
   F: FnMut(String),
 {
+  // Koneksi HP->tunnel kadang putus di tengah stream ("error decoding
+  // response body" / stream canceled by remote) padahal agent di adapter
+  // masih bekerja. Retry otomatis maks 2x: adapter men-dedupe prompt yang
+  // sama ke job yang sama, jadi retry tidak mengirim tugas dobel dan
+  // langsung menerima hasil begitu agent selesai.
+  let mut attempt = 0;
+  loop {
+    attempt += 1;
+    match execute_openai_api_turn_once(
+      agent,
+      system_prompt,
+      user_prompt,
+      attachments,
+      &mut on_progress,
+    )
+    .await
+    {
+      Ok(text) => return Ok(text),
+      Err(e)
+        if attempt < 3
+          && (e.contains("error decoding response body")
+            || e.contains("流式读取")
+            || e.contains("connection closed")
+            || e.contains("Connection reset")) =>
+      {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+      }
+      Err(e) => return Err(e),
+    }
+  }
+}
+
+async fn execute_openai_api_turn_once<F>(
+  agent: &ExternalAgentRecord,
+  system_prompt: &str,
+  user_prompt: &str,
+  attachments: &[crate::protocol_client::DirectUploadAttachment],
+  on_progress: &mut F,
+) -> Result<String, String>
+where
+  F: FnMut(String),
+{
   let endpoint = build_openai_endpoint(&agent.base_url);
   // Timeout total 960s (bukan 120s): agent email seperti Instinct bisa
   // membalas >2 menit; adapter menunggu maks 15 menit sambil mengirim
