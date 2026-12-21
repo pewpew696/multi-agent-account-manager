@@ -444,6 +444,7 @@ export interface AccountRecord {
   proxySessionNonce?: string | null;
   timezone: string | null;
   avatarUrl: string | null;
+  customAvatarUrl?: string | null;
   quotaText: string | null;
   quotaPercent: number | null;
   quotaDetail: QuotaDetail | null;
@@ -480,6 +481,7 @@ export interface GroupSharedSkill {
 export interface GroupMemberRole {
   member: AccountKey;
   role: string;
+  title?: string;
   cueAgentUid?: string | null;
   workNote?: string;
   workNoteUpdatedAtMs?: number;
@@ -566,6 +568,7 @@ export interface ExternalAgentRecord {
   args: string[];
   workdir: string | null;
   createdAtMs: number;
+  avatarUrl?: string | null;
   providerPreset?: string;
   supportsVision?: boolean;
   enableComputerUse?: boolean;

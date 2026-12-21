@@ -1796,5 +1796,13 @@ export const english = {
   "翠绿": "Emerald",
   "暖橙": "Warm Orange",
   "霓虹粉": "Neon Pink",
+  "自定义图标（所有群聊通用）": "Custom icon (used in every group)",
+  "选择图片": "Choose image",
+  "删除图标": "Remove icon",
+  "图片会自动裁成方形并压缩；删除后恢复自动头像。": "The image is cropped square and compressed; removing it restores the automatic avatar.",
+  "请选择图片文件": "Please choose an image file",
+  "无法读取这张图片，请换一张": "Could not read that image, please choose another",
+  "图片压缩后仍然过大，请换一张图片": "Image is still too large after compression, please choose another",
+  "群内职位（如：主持人 / 财务 / 审核）": "Group title (e.g. Moderator / Finance / Reviewer)",
   "极简灰": "Minimal Gray",
 } as const;

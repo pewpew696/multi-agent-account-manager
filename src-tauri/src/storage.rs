@@ -969,6 +969,8 @@ pub struct AccountRecord {
   pub timezone: Option<String>,
   #[serde(default)]
   pub avatar_url: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub custom_avatar_url: Option<String>,
   #[serde(default)]
   pub quota_text: Option<String>,
   #[serde(default)]
@@ -1030,6 +1032,8 @@ pub struct GroupMemberRole {
   pub member: AccountKey,
   #[serde(default)]
   pub role: String,
+  #[serde(default, skip_serializing_if = "String::is_empty")]
+  pub title: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub cue_agent_uid: Option<String>,
   #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -1237,6 +1241,8 @@ pub struct ExternalAgentRecord {
   pub workdir: Option<String>,
   #[serde(default)]
   pub created_at_ms: u64,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub avatar_url: Option<String>,
   #[serde(default)]
   pub provider_preset: String,
   #[serde(default)]
@@ -1247,6 +1253,23 @@ pub struct ExternalAgentRecord {
   pub host_device_id: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub host_device_name: Option<String>,
+}
+
+/// Batas panjang data URL avatar manual (frontend mengompres ke maks 256x256
+/// dan menolak di atas ~200KB; ini pagar terakhir di sisi penyimpanan).
+pub const MAX_CUSTOM_AVATAR_DATA_URL_CHARS: usize = 300_000;
+
+/// Terima hanya data URL gambar yang wajar ukurannya; selain itu None.
+pub fn sanitize_custom_avatar_url(raw: Option<&str>) -> Option<String> {
+  let clean = raw?.trim();
+  if clean.is_empty()
+    || clean.len() > MAX_CUSTOM_AVATAR_DATA_URL_CHARS
+    || !clean.starts_with("data:image/")
+    || !clean.contains(";base64,")
+  {
+    return None;
+  }
+  Some(clean.to_string())
 }
 
 impl ExternalAgentRecord {
@@ -2055,6 +2078,12 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
         .filter(|s| !s.is_empty());
+      let custom_avatar_url = sanitize_custom_avatar_url(
+        item_obj
+          .get("customAvatarUrl")
+          .or_else(|| item_obj.get("custom_avatar_url"))
+          .and_then(|v| v.as_str()),
+      );
       let auth_state = item_obj
         .get("authState")
         .or_else(|| item_obj.get("auth_state"))
@@ -2174,6 +2203,7 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         proxy_session_nonce,
         timezone,
         avatar_url,
+        custom_avatar_url,
         quota_text,
         quota_percent,
         quota_detail,
@@ -2856,6 +2886,12 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(ToString::to_string);
+      let ext_avatar_url = sanitize_custom_avatar_url(
+        ext_obj
+          .get("avatarUrl")
+          .or_else(|| ext_obj.get("avatar_url"))
+          .and_then(|v| v.as_str()),
+      );
       let host_device_name = ext_obj
         .get("hostDeviceName")
         .or_else(|| ext_obj.get("host_device_name"))
@@ -2874,6 +2910,7 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         args,
         workdir,
         created_at_ms: ext_created,
+        avatar_url: ext_avatar_url,
         provider_preset,
         supports_vision,
         enable_computer_use,
@@ -3217,6 +3254,11 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
             .and_then(|v| v.as_str())
             .map(|s| s.trim().chars().take(120).collect())
             .unwrap_or_default();
+          let title_str: String = r_obj
+            .get("title")
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().chars().take(40).collect())
+            .unwrap_or_default();
           let cue_agent_uid = r_obj
             .get("cueAgentUid")
             .or_else(|| r_obj.get("cue_agent_uid"))
@@ -3235,10 +3277,15 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
             .or_else(|| r_obj.get("work_note_updated_at_ms"))
             .and_then(|v| v.as_u64())
             .unwrap_or(0);
-          if !role_str.is_empty() || cue_agent_uid.is_some() || !work_note.is_empty() {
+          if !role_str.is_empty()
+            || !title_str.is_empty()
+            || cue_agent_uid.is_some()
+            || !work_note.is_empty()
+          {
             member_roles.push(GroupMemberRole {
               member: m_key,
               role: role_str,
+              title: title_str,
               cue_agent_uid,
               work_note,
               work_note_updated_at_ms,

@@ -125,6 +125,7 @@ async fn rename_account(
   proxy_pool_id: Option<String>,
   proxy_pool_node_id: Option<String>,
   proxy_via_relay: Option<bool>,
+  custom_avatar_url: Option<String>,
 ) -> Result<ManagerSnapshot, String> {
   mgr
     .update_account_settings(
@@ -137,6 +138,7 @@ async fn rename_account(
       proxy_pool_id.as_deref(),
       proxy_pool_node_id.as_deref(),
       proxy_via_relay,
+      custom_avatar_url.as_deref(),
     )
     .await
 }
@@ -3095,6 +3097,7 @@ async fn upsert_external_agent(
   provider_preset: Option<String>,
   supports_vision: Option<bool>,
   enable_computer_use: Option<bool>,
+  avatar_url: Option<String>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
     return Err("仅账号管理页可以管理 API / CLI 成员".to_string());
@@ -3113,6 +3116,7 @@ async fn upsert_external_agent(
       provider_preset,
       supports_vision,
       enable_computer_use,
+      avatar_url,
     )
     .await?;
   mgr.push_local_host_presence(&app).await;

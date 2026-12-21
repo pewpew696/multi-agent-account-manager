@@ -705,6 +705,7 @@ impl SessionManager {
         continue;
       };
       let role_str: String = mr.role.trim().chars().take(120).collect();
+      let title_str: String = mr.title.trim().chars().take(40).collect();
       let cue_agent_uid = mr
         .cue_agent_uid
         .as_deref()
@@ -712,7 +713,10 @@ impl SessionManager {
         .filter(|s| !s.is_empty())
         .map(ToString::to_string);
       let work_note: String = mr.work_note.trim().chars().take(4000).collect();
-      if (role_str.is_empty() && cue_agent_uid.is_none() && work_note.is_empty())
+      if (role_str.is_empty()
+        && title_str.is_empty()
+        && cue_agent_uid.is_none()
+        && work_note.is_empty())
         || !members.contains(&key)
         || clean_roles.iter().any(|existing| existing.member == key)
       {
@@ -729,6 +733,7 @@ impl SessionManager {
       clean_roles.push(GroupMemberRole {
         member: key,
         role: role_str,
+        title: title_str,
         cue_agent_uid,
         work_note,
         work_note_updated_at_ms,
@@ -1124,6 +1129,7 @@ impl SessionManager {
     provider_preset: Option<String>,
     supports_vision: Option<bool>,
     enable_computer_use: Option<bool>,
+    avatar_url: Option<String>,
   ) -> Result<ManagerSnapshot, String> {
     let mut locked = self.inner.lock().await;
     let existing_pos = id
@@ -1147,6 +1153,26 @@ impl SessionManager {
       enable_computer_use.unwrap_or(false),
       created_at,
     )?;
+
+    // Ikon manual: None = pertahankan yang lama, Some("") = hapus (balik badge
+    // API/CLI), Some(data URL) = pasang. Jalur simpan lain (mis.内置大脑)
+    // tidak mengirim field ini sehingga ikon tidak ikut terhapus.
+    match avatar_url.as_deref() {
+      None => {
+        if let Some(pos) = existing_pos {
+          record.avatar_url = locked.store.external_agents[pos].avatar_url.clone();
+        }
+      }
+      Some(raw) if raw.trim().is_empty() => {
+        record.avatar_url = None;
+      }
+      Some(raw) => {
+        record.avatar_url = Some(
+          crate::storage::sanitize_custom_avatar_url(Some(raw))
+            .ok_or_else(|| "图标图片无效或过大，请换一张图片".to_string())?,
+        );
+      }
+    }
 
     let local_dev_id = locked.store.settings.webdav.ensure_device_id();
     let existing_remote = existing_pos.and_then(|pos| {

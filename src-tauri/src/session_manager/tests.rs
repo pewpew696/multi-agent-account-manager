@@ -15,6 +15,7 @@
       proxy_session_nonce: None,
       timezone: None,
       avatar_url: None,
+      custom_avatar_url: None,
       quota_text: None,
       quota_percent: None,
       quota_detail: None,
@@ -338,6 +339,7 @@
       member_roles: vec![GroupMemberRole {
         member: k2.clone(),
         role: "审查并发与边界条件".to_string(),
+        title: String::new(),
         cue_agent_uid: None,
         work_note: "个人长期工作笔记：优先核对锁顺序".to_string(),
         work_note_updated_at_ms: 100,
@@ -525,6 +527,7 @@
     let new_roles = vec![GroupMemberRole {
       member: k2.clone(),
       role: "审查并发与边界条件".to_string(),
+      title: String::new(),
       cue_agent_uid: None,
       work_note: String::new(),
       work_note_updated_at_ms: 0,
@@ -606,6 +609,7 @@
         Some("deepseek".to_string()),
         Some(false),
         Some(false),
+        None,
       )
       .await
       .expect("create api agent");
@@ -622,6 +626,7 @@
         String::new(),
         "claude".to_string(),
         vec!["-p".to_string()],
+        None,
         None,
         None,
         None,

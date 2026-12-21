@@ -713,6 +713,11 @@ impl SessionManager {
           if existing.avatar_url.is_none() && incoming.avatar_url.is_some() {
             existing.avatar_url = incoming.avatar_url;
           }
+          if let Some(custom_avatar) =
+            crate::storage::sanitize_custom_avatar_url(incoming.custom_avatar_url.as_deref())
+          {
+            existing.custom_avatar_url = Some(custom_avatar);
+          }
           if incoming.lightweight_chat
             && !existing.provider_id.is_dot()
             && !existing.provider_id.is_gemini()
@@ -767,6 +772,8 @@ impl SessionManager {
             rec.proxy_session_nonce = None;
           }
           rec.timezone = tz_valid;
+          rec.custom_avatar_url =
+            crate::storage::sanitize_custom_avatar_url(rec.custom_avatar_url.as_deref());
           rec.auth_state = if rec.provider_id.is_custom() {
             AuthState::Authenticated
           } else {
@@ -875,6 +882,7 @@ impl SessionManager {
             args: Vec::new(),
             workdir: None,
             created_at_ms: ext.created_at_ms,
+            avatar_url: crate::storage::sanitize_custom_avatar_url(ext.avatar_url.as_deref()),
             provider_preset: ext.provider_preset.trim().chars().take(40).collect(),
             supports_vision: ext.supports_vision,
             enable_computer_use: ext.enable_computer_use,
@@ -907,6 +915,8 @@ impl SessionManager {
           {
             continue;
           }
+          norm.avatar_url =
+            crate::storage::sanitize_custom_avatar_url(ext.avatar_url.as_deref());
           if norm.requires_host_binding() {
             norm.host_device_id = ext
               .host_device_id
@@ -926,6 +936,10 @@ impl SessionManager {
           .iter_mut()
           .find(|e| e.id == validated.id)
         {
+          if existing.avatar_url.is_none() && validated.avatar_url.is_some() {
+            existing.avatar_url = validated.avatar_url.clone();
+            merged_external_agents += 1;
+          }
           if existing
             .host_device_id
             .as_deref()
@@ -997,9 +1011,18 @@ impl SessionManager {
             }
           }
           for role in grp.member_roles {
-            if existing.members.contains(&role.member)
-              && !existing.member_roles.iter().any(|r| r.member == role.member)
+            if !existing.members.contains(&role.member) {
+              continue;
+            }
+            if let Some(cur) = existing
+              .member_roles
+              .iter_mut()
+              .find(|r| r.member == role.member)
             {
+              if cur.title.trim().is_empty() && !role.title.trim().is_empty() {
+                cur.title = role.title.chars().take(40).collect();
+              }
+            } else {
               existing.member_roles.push(role);
             }
           }

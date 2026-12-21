@@ -219,6 +219,7 @@ impl SessionManager {
         proxy_session_nonce: None,
         timezone,
         avatar_url: None,
+        custom_avatar_url: None,
         quota_text: None,
         quota_percent: None,
         quota_detail: None,
@@ -695,6 +696,7 @@ impl SessionManager {
     raw_proxy_pool_id: Option<&str>,
     raw_proxy_pool_node_id: Option<&str>,
     proxy_via_relay: Option<bool>,
+    raw_custom_avatar_url: Option<&str>,
   ) -> Result<ManagerSnapshot, String> {
     let provider_id = ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
     let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
@@ -772,6 +774,16 @@ impl SessionManager {
 
     if let Some(tz) = timezone_update {
       updated.timezone = tz;
+    }
+    if let Some(raw_avatar) = raw_custom_avatar_url {
+      if raw_avatar.trim().is_empty() {
+        updated.custom_avatar_url = None;
+      } else {
+        updated.custom_avatar_url = Some(
+          crate::storage::sanitize_custom_avatar_url(Some(raw_avatar))
+            .ok_or_else(|| "图标图片无效或过大，请换一张图片".to_string())?,
+        );
+      }
     }
     let proxy_changed = updated.proxy_url != locked.store.accounts[index].proxy_url
       || updated.proxy_via_relay != locked.store.accounts[index].proxy_via_relay

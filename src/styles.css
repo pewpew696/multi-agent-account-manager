@@ -16327,3 +16327,52 @@ body.wx-split-dragging {
 :root[data-theme="dark"] .welfare-warn-text {
   color: #fbbf24;
 }
+
+/* Ikon manual per AI + jabatan per grup */
+.custom-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 10px;
+}
+
+.custom-avatar-preview {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  font-size: 15px;
+}
+
+.custom-avatar-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.custom-avatar-label {
+  margin: 0;
+}
+
+.custom-avatar-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.group-msg-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.wx-drawer-grid-title {
+  width: 100%;
+  font-size: 9.5px;
+  color: var(--wx-text-sub);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

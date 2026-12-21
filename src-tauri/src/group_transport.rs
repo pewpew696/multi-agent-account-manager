@@ -93,6 +93,7 @@ pub fn normalize_external_agent_input(
         enable_computer_use,
         host_device_id: None,
         host_device_name: None,
+        avatar_url: None,
       })
     }
     ExternalAgentKind::LocalCli => {
@@ -132,6 +133,7 @@ pub fn normalize_external_agent_input(
         enable_computer_use: false,
         host_device_id: None,
         host_device_name: None,
+        avatar_url: None,
       })
     }
   }
@@ -443,11 +445,14 @@ where
   F: FnMut(String),
 {
   let endpoint = build_openai_endpoint(&agent.base_url);
+  // Timeout total 960s (bukan 120s): agent email seperti Instinct bisa
+  // membalas >2 menit; adapter menunggu maks 15 menit sambil mengirim
+  // keepalive SSE, jadi client harus menunggu lebih lama dari itu.
   let client = crate::platform::new_reqwest_client_builder_with_alpn(true)
     .http1_only()
     .tcp_nodelay(true)
     .connect_timeout(Duration::from_secs(15))
-    .timeout(Duration::from_secs(120))
+    .timeout(Duration::from_secs(960))
     .build()
     .map_err(|e| format!("初始化 API HTTP 客户端失败: {e}"))?;
 
@@ -489,7 +494,8 @@ where
         .tcp_nodelay(true)
         .pool_max_idle_per_host(0)
         .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(120))
+        // Sama seperti client utama di atas: tunggu agent email lambat.
+        .timeout(Duration::from_secs(960))
         .build()
         .map_err(|e| format!("初始化 HTTP/1.1 API 客户端失败: {e}"))?;
       build_req(&fresh_cli)

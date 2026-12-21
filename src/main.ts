@@ -302,6 +302,7 @@ type AccountDraft = {
   proxyTestResult?: ProxyTestResult | null;
   confirmClear?: boolean;
   lightweightChat?: boolean;
+  customAvatarDraft?: string | null;
 };
 
 const TIMEZONE_PRESETS: Array<{ label: string; value: string }> = [
@@ -537,6 +538,7 @@ type ModalMode =
       providerPresetDraft: string;
       supportsVisionDraft: boolean;
       enableComputerUseDraft: boolean;
+      avatarDraft: string | null;
       fetchedModels: string[];
       fetchingModels?: boolean;
       error?: string;
@@ -6326,9 +6328,11 @@ function renderDesktopDetailDrawer(
             ${group.members
               .map((m) => {
                 const meta = resolveMemberMeta(state, m);
-                const role = group.memberRoles.find(
-                  (r) => sameAccountKey(r.member, m)
-                )?.role;
+                const roleRec = group.memberRoles.find((r) =>
+                  sameAccountKey(r.member, m)
+                );
+                const role = roleRec?.role;
+                const memberTitle = roleRec?.title?.trim() ?? "";
                 const memberAttr = isExternalProviderId(m.providerId)
                   ? `data-desktop-ext-id="${escapeHtml(m.uuid)}"`
                   : `data-provider-id="${escapeHtml(m.providerId)}" data-switch-uuid="${escapeHtml(m.uuid)}"`;
@@ -6336,15 +6340,16 @@ function renderDesktopDetailDrawer(
                 const accRec = !isExternalProviderId(m.providerId) ? findAccountRecord(state, m) : undefined;
                 const mPresence = accRec ? resolveAccountPresence(state, accRec) : null;
                 return `
-                  <button class="wx-drawer-grid-item" ${memberAttr} title="${escapeHtml(`${meta.alias} (${meta.providerShort})${role ? ` · ${role}` : ""}`)}" type="button">
+                  <button class="wx-drawer-grid-item" ${memberAttr} title="${escapeHtml(`${meta.alias}${memberTitle ? ` — ${memberTitle}` : ""} (${meta.providerShort})${role ? ` · ${role}` : ""}`)}" type="button">
                     ${(() => {
-                      const av = resolveAccountAvatarUrl(accRec);
+                      const av = resolveAccountAvatarUrl(accRec) ?? meta.ext?.avatarUrl ?? undefined;
                       return `<span class="wx-drawer-grid-avatar ${av ? "has-photo" : ""}">
                       ${av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" data-avatar-fallback="${escapeHtml(ch.toUpperCase())}" />` : `<span>${escapeHtml(ch.toUpperCase())}</span>`}
                       ${mPresence ? renderPresencePip(mPresence) : ""}
                     </span>`;
                     })()}
                     <span class="wx-drawer-grid-name">${escapeHtml(meta.alias)}</span>
+                    ${memberTitle ? `<span class="wx-drawer-grid-title">${escapeHtml(memberTitle)}</span>` : ""}
                   </button>
                 `;
               })
@@ -7197,6 +7202,16 @@ function groupByMemberCategory<T extends { key: AccountKey }>(
   return result;
 }
 
+function resolveGroupMemberTitle(
+  group: GroupChatRecord,
+  key: AccountKey | null | undefined
+): string {
+  if (!key) return "";
+  return (
+    (group.memberRoles ?? []).find((r) => sameAccountKey(r.member, key))?.title?.trim() ?? ""
+  );
+}
+
 function resolveGroupMessageSenderName(state: ManagerSnapshot, msg: GroupChatMessage): string {
   if (msg.sender && isExternalProviderId(msg.sender.providerId)) {
     return findExternalAgent(state, msg.sender)?.name || msg.senderName;
@@ -7445,8 +7460,13 @@ function processMuseCutoutAvatarAsync(rawUrl: string): void {
 }
 
 function resolveAccountAvatarUrl(
-  acc?: { providerId?: string; avatarUrl?: string | null } | null
+  acc?: {
+    providerId?: string;
+    avatarUrl?: string | null;
+    customAvatarUrl?: string | null;
+  } | null
 ): string | undefined {
+  if (acc?.customAvatarUrl) return acc.customAvatarUrl;
   if (acc?.avatarUrl) {
     if (
       acc.providerId === "muse" &&
@@ -7468,9 +7488,15 @@ function renderMemberAvatarNode(
   acc: AccountRecord | undefined,
   fallbackName: string,
   extraClass = "",
-  externalKind?: ExternalAgentKind
+  externalKind?: ExternalAgentKind,
+  externalAvatarUrl?: string | null
 ): string {
   if (externalKind) {
+    if (externalAvatarUrl) {
+      const extInitial =
+        Array.from(fallbackName.trim())[0]?.toUpperCase() || "#";
+      return `<div class="avatar has-photo ${escapeHtml(extraClass)}"><img src="${escapeHtml(externalAvatarUrl)}" class="avatar-photo" alt="" draggable="false" data-avatar-fallback="${escapeHtml(extInitial)}" /></div>`;
+    }
     const extCls = externalKind === "openai_api" ? "ext-api" : "ext-cli";
     const badge = externalKind === "openai_api" ? "API" : "CLI";
     return `<div class="avatar ${extCls} ${escapeHtml(extraClass)}">${badge}</div>`;
@@ -7482,6 +7508,81 @@ function renderMemberAvatarNode(
     return `<div class="avatar has-photo ${escapeHtml(extraClass)}"><img src="${escapeHtml(avUrl)}" class="avatar-photo" alt="" draggable="false" data-avatar-fallback="${escapeHtml(initial)}" /></div>`;
   }
   return `<div class="avatar ${cls} ${escapeHtml(extraClass)}">${escapeHtml(initial)}</div>`;
+}
+
+const CUSTOM_AVATAR_MAX_DATA_URL_CHARS = 200_000;
+
+async function fileToCustomAvatarDataUrl(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error(t("请选择图片文件"));
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error(t("无法读取这张图片，请换一张")));
+      el.src = objectUrl;
+    });
+    const nw = img.naturalWidth || img.width;
+    const nh = img.naturalHeight || img.height;
+    if (!nw || !nh) throw new Error(t("无法读取这张图片，请换一张"));
+    for (const size of [256, 192, 128, 96]) {
+      const canvas = drawImageSteppedSquare(img, nw, nh, size);
+      for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+        let dataUrl = canvas.toDataURL("image/webp", quality);
+        if (!dataUrl.startsWith("data:image/webp")) {
+          const flat = document.createElement("canvas");
+          flat.width = size;
+          flat.height = size;
+          const flatCtx = flat.getContext("2d");
+          if (flatCtx) {
+            flatCtx.fillStyle = "#ffffff";
+            flatCtx.fillRect(0, 0, size, size);
+            flatCtx.drawImage(canvas, 0, 0);
+          }
+          dataUrl = flat.toDataURL("image/jpeg", quality);
+        }
+        if (
+          dataUrl.startsWith("data:image/") &&
+          dataUrl.length <= CUSTOM_AVATAR_MAX_DATA_URL_CHARS
+        ) {
+          return dataUrl;
+        }
+      }
+    }
+    throw new Error(t("图片压缩后仍然过大，请换一张图片"));
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function renderCustomAvatarPickerHtml(opts: {
+  inputId: string;
+  pickBtnId: string;
+  clearBtnId: string;
+  previewUrl: string | null;
+  fallbackText: string;
+  hasCustom: boolean;
+  saving: boolean;
+}): string {
+  const preview = opts.previewUrl
+    ? `<div class="avatar has-photo custom-avatar-preview"><img src="${escapeHtml(opts.previewUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`
+    : `<div class="avatar custom custom-avatar-preview">${escapeHtml(opts.fallbackText)}</div>`;
+  return `
+    <div class="custom-avatar-row">
+      ${preview}
+      <div class="custom-avatar-actions">
+        <span class="modal-desc custom-avatar-label">${tHtml("自定义图标（所有群聊通用）")}</span>
+        <div class="custom-avatar-btns">
+          <input id="${opts.inputId}" type="file" accept="image/*" style="display:none" ${opts.saving ? "disabled" : ""} />
+          <button id="${opts.pickBtnId}" class="btn mini-test-btn" type="button" ${opts.saving ? "disabled" : ""}>${tHtml("选择图片")}</button>
+          ${opts.hasCustom ? `<button id="${opts.clearBtnId}" class="btn mini-test-btn" type="button" ${opts.saving ? "disabled" : ""}>${tHtml("删除图标")}</button>` : ""}
+        </div>
+        <span class="modal-hint">${tHtml("图片会自动裁成方形并压缩；删除后恢复自动头像。")}</span>
+      </div>
+    </div>
+  `;
 }
 
 function effectiveSwitchingKey(state: ManagerSnapshot): AccountKey | null {
@@ -10660,6 +10761,19 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
             </div>
           ` : ""}
           ${!isBatch ? `<input id="modal-alias-input" class="modal-input" maxlength="60" placeholder="${aliasPlaceholder}" aria-label="${tHtml("备注名称")}" value="${escapeHtml(modal.draft)}" ${saving ? "disabled" : ""} />` : ""}
+          ${!creating && currentAcc ? renderCustomAvatarPickerHtml({
+            inputId: "modal-custom-avatar-input",
+            pickBtnId: "modal-custom-avatar-pick-btn",
+            clearBtnId: "modal-custom-avatar-clear-btn",
+            previewUrl:
+              modal.customAvatarDraft ??
+              resolveAccountAvatarUrl({ ...currentAcc, customAvatarUrl: null }) ??
+              null,
+            fallbackText:
+              Array.from((modal.draft || currentAcc.alias).trim())[0]?.toUpperCase() || "#",
+            hasCustom: Boolean(modal.customAvatarDraft),
+            saving,
+          }) : ""}
           ${supportsProxy ? `
             ${pools.length > 0 ? `
               <label class="modal-desc" for="modal-proxy-pool-select">${tHtml("代理方式（绑定代理池或使用独立代理）")}</label>
@@ -10919,7 +11033,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                       ${saving ? "disabled" : ""}
                     >
                       <span class="group-check-box">${checked ? "✓" : ""}</span>
-                      ${renderMemberAvatarNode(state, undefined, ext.name, "mini", ext.kind)}
+                      ${renderMemberAvatarNode(state, undefined, ext.name, "mini", ext.kind, ext.avatarUrl)}
                       <span class="group-option-meta">
                         <span class="group-option-name">${escapeHtml(ext.name)}</span>
                         <span class="group-option-sub">${escapeHtml(sub)}</span>
@@ -11037,6 +11151,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           const meta = resolveMemberMeta(state, m);
           const roleRec = kModal.rolesDraft.find((r) => sameAccountKey(r.member, m));
           const curRole = roleRec?.role ?? "";
+          const curTitle = roleRec?.title ?? "";
           const curWorkNote = roleRec?.workNote ?? "";
           const curCueAgentUid = roleRec?.cueAgentUid ?? "";
           const cueAgentsList =
@@ -11086,10 +11201,19 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           return `
             <div class="role-row">
               <div class="role-member-meta">
-                ${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind)}
+                ${renderMemberAvatarNode(state, meta.acc, meta.alias, "mini", meta.ext?.kind, meta.ext?.avatarUrl)}
                 <span class="role-member-name">${escapeHtml(meta.alias)}</span>
                 <span class="group-provider-tag">${escapeHtml(meta.providerShort)}</span>
               </div>
+              <input
+                class="modal-input role-input role-title-input"
+                maxlength="40"
+                data-title-provider="${escapeHtml(m.providerId)}"
+                data-title-uuid="${escapeHtml(m.uuid)}"
+                placeholder="${tHtml("群内职位（如：主持人 / 财务 / 审核）")}"
+                value="${escapeHtml(curTitle)}"
+                ${saving ? "disabled" : ""}
+              />
               <input
                 class="modal-input role-input"
                 maxlength="120"
@@ -11907,7 +12031,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               return `
                 <div class="ext-agent-card">
                   <div class="ext-agent-main">
-                    ${renderMemberAvatarNode(state, undefined, ext.name, "mini", ext.kind)}
+                    ${renderMemberAvatarNode(state, undefined, ext.name, "mini", ext.kind, ext.avatarUrl)}
                     <div class="ext-agent-meta">
                       <div class="ext-agent-name">${escapeHtml(ext.name)} ${badges}</div>
                       <div class="ext-agent-sub">${escapeHtml(desc)}</div>
@@ -11988,6 +12112,15 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               </div>
             </div>
             <input id="ext-agent-name-input" class="modal-input" maxlength="40" placeholder="${tHtml("群聊显示名称（如：GPT-4o / Claude-Code / DeepSeek）")}" value="${escapeHtml(eModal.nameDraft)}" ${saving ? "disabled" : ""} />
+            ${renderCustomAvatarPickerHtml({
+              inputId: "ext-agent-avatar-input",
+              pickBtnId: "ext-agent-avatar-pick-btn",
+              clearBtnId: "ext-agent-avatar-clear-btn",
+              previewUrl: eModal.avatarDraft,
+              fallbackText: eModal.formKind === "openai_api" ? "API" : "CLI",
+              hasCustom: Boolean(eModal.avatarDraft),
+              saving,
+            })}
             ${fieldsHtml}
             <div class="skill-editor-actions">
               ${eModal.editingId ? `<button id="ext-agent-cancel-edit-btn" class="mini-btn" type="button" ${saving ? "disabled" : ""}>${tHtml("取消编辑")}</button>` : ""}
@@ -13812,7 +13945,8 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
                               meta.acc,
                               meta.alias || t("成员"),
                               "group-mini-avatar",
-                              meta.ext?.kind
+                              meta.ext?.kind,
+                              meta.ext?.avatarUrl
                             );
                           })
                           .join("");
@@ -13943,7 +14077,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
                           .map(
                             (ext) => `
                             <div class="im-chat-row qq-ext-item" data-mobile-ext-chat-id="${escapeHtml(ext.id)}">
-                              <div class="avatar-wrap">${renderMemberAvatarNode(state, undefined, ext.name, "", ext.kind)}</div>
+                              <div class="avatar-wrap">${renderMemberAvatarNode(state, undefined, ext.name, "", ext.kind, ext.avatarUrl)}</div>
                               <div class="im-chat-main">
                                 <div class="im-chat-top">
                                   <span class="im-chat-name">${escapeHtml(ext.name)}</span>
@@ -14926,7 +15060,7 @@ function renderExternalDirectStageCard(
           ? `<div class="wx-limit-banner warn">${tHtml("目标电脑「{0}」未开启「允许远程控制」，请在电脑端 内置大脑 → 电脑控制 中勾选。", escapeHtml(remoteSt.hostName))}</div>`
           : ""
     : "";
-  const avatarHtml = renderMemberAvatarNode(state, undefined, ext.name, "mini", ext.kind);
+  const avatarHtml = renderMemberAvatarNode(state, undefined, ext.name, "mini", ext.kind, ext.avatarUrl);
   return renderDirectChatShell(state, {
     providerId: pid,
     uuid: ext.id,
@@ -15703,6 +15837,7 @@ async function openGroupKnowledgeModal(
     rolesDraft: (group.memberRoles ?? []).map((r) => ({
       member: { ...r.member },
       role: r.role,
+      title: r.title ?? "",
       cueAgentUid: r.cueAgentUid ?? null,
       workNote: r.workNote ?? "",
       workNoteUpdatedAtMs: r.workNoteUpdatedAtMs ?? 0,
@@ -15838,6 +15973,7 @@ async function openExternalAgentsModal(editAgent?: ExternalAgentRecord): Promise
     providerPresetDraft: editAgent?.providerPreset ?? "",
     supportsVisionDraft: Boolean(editAgent?.supportsVision),
     enableComputerUseDraft: Boolean(editAgent?.enableComputerUse),
+    avatarDraft: editAgent?.avatarUrl ?? null,
     fetchedModels: [],
   };
   await setModal(targetModal);
@@ -16693,6 +16829,7 @@ function renderGroupMessagesHtml(
             const senderKey = msg.sender;
             const meta = senderKey ? resolveMemberMeta(state, senderKey) : null;
             const senderDisplayName = resolveGroupMessageSenderName(state, msg);
+            const senderTitle = resolveGroupMemberTitle(activeGroup, senderKey);
             const isRunning = (message: GroupChatMessage) =>
               message.status === "queued" || message.status === "sending" || message.status === "streaming";
             const unconfirmed = Boolean(msg.task?.submissionUnconfirmed);
@@ -16845,11 +16982,12 @@ function renderGroupMessagesHtml(
               ${timeDividerHtml}
               <div class="group-msg assistant" data-msg-id="${escapeHtml(msg.id)}">
                 <button class="group-msg-avatar-btn" type="button" title="${meta?.isExternal ? t("点击编辑「{0}」配置", escapeHtml(senderDisplayName)) : t("点击切换到「{0}」原生会话页", escapeHtml(senderDisplayName))}" ${jumpAttrs}>
-                  ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind)}
+                  ${renderMemberAvatarNode(state, meta?.acc, senderDisplayName, "", meta?.ext?.kind, meta?.ext?.avatarUrl)}
                 </button>
                 <div class="group-msg-col">
                   <div class="group-msg-head">
                     <span class="group-msg-name">${escapeHtml(senderDisplayName)}</span>
+                    ${senderTitle ? `<span class="group-msg-title">— ${escapeHtml(senderTitle)}</span>` : ""}
                     ${meta ? `<span class="group-provider-tag">${escapeHtml(meta.providerShort)}</span>` : ""}
                     ${msg.autoRoutedChannel ? `<span class="group-auto-pill" title="${tHtml("由渠道按剩余额度自动选号")}">${tHtml("自动选号")}</span>` : ""}
                     ${stagePill}
@@ -21366,9 +21504,12 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
                 m.uuid,
                 composerMembers
               );
-              const roleText = (activeGroup.memberRoles ?? []).find((r) =>
+              const roleRec = (activeGroup.memberRoles ?? []).find((r) =>
                 sameAccountKey(r.member, m)
-              )?.role;
+              );
+              const roleText = [roleRec?.title?.trim(), roleRec?.role?.trim()]
+                .filter(Boolean)
+                .join(" · ");
               return {
                 label: disambig,
                 sub: meta.loggedOut
@@ -24993,6 +25134,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
           timezoneDraft: acc.timezone ?? "",
           cookieDraft: "",
           lightweightChat: Boolean(acc.lightweightChat),
+          customAvatarDraft: acc.customAvatarUrl ?? null,
         });
       }
     });
@@ -26445,6 +26587,26 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     render();
   });
 
+  document.querySelectorAll<HTMLInputElement>("[data-title-provider]").forEach((input) => {
+    input.addEventListener("input", () => {
+      if (modal.kind !== "group-knowledge") return;
+      const pid = input.dataset.titleProvider;
+      const uuid = input.dataset.titleUuid;
+      if (!pid || !uuid) return;
+      const key: AccountKey = { providerId: pid, uuid };
+      const existing = modal.rolesDraft.find((r) => sameAccountKey(r.member, key));
+      if (existing) {
+        existing.title = input.value;
+      } else {
+        modal.rolesDraft.push({ member: key, role: "", title: input.value, cueAgentUid: null });
+      }
+      if (modal.error) {
+        modal.error = undefined;
+        document.querySelector("#modal-error-box")?.remove();
+      }
+    });
+  });
+
   document.querySelectorAll<HTMLInputElement>("[data-role-provider]").forEach((input) => {
     input.addEventListener("input", () => {
       if (modal.kind !== "group-knowledge") return;
@@ -27625,6 +27787,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       modal.providerPresetDraft = ext.providerPreset ?? "";
       modal.supportsVisionDraft = Boolean(ext.supportsVision);
       modal.enableComputerUseDraft = Boolean(ext.enableComputerUse);
+      modal.avatarDraft = ext.avatarUrl ?? null;
       modal.fetchedModels = [];
       modal.error = undefined;
       render();
@@ -27651,6 +27814,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
           currentModal.commandDraft = "";
           currentModal.argsDraft = "";
           currentModal.workdirDraft = "";
+          currentModal.avatarDraft = null;
         }
       } finally {
         currentModal.saving = false;
@@ -27669,6 +27833,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     modal.commandDraft = "";
     modal.argsDraft = "";
     modal.workdirDraft = "";
+    modal.avatarDraft = null;
     modal.error = undefined;
     render();
   });
@@ -27679,6 +27844,56 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (modal.kind !== "rename") return;
       modal.lightweightChat = (ev.target as HTMLInputElement).checked;
     });
+
+  document.querySelector("#modal-custom-avatar-pick-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#modal-custom-avatar-input")?.click();
+  });
+  document
+    .querySelector<HTMLInputElement>("#modal-custom-avatar-input")
+    ?.addEventListener("change", async (ev) => {
+      const input = ev.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = "";
+      if (!file || modal.kind !== "rename" || modal.saving) return;
+      const currentModal = modal;
+      try {
+        currentModal.customAvatarDraft = await fileToCustomAvatarDataUrl(file);
+        currentModal.error = undefined;
+      } catch (err) {
+        currentModal.error = err instanceof Error ? err.message : String(err);
+      }
+      if (modal === currentModal) rerenderPreservingScroll();
+    });
+  document.querySelector("#modal-custom-avatar-clear-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "rename" || modal.saving) return;
+    modal.customAvatarDraft = null;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#ext-agent-avatar-pick-btn")?.addEventListener("click", () => {
+    document.querySelector<HTMLInputElement>("#ext-agent-avatar-input")?.click();
+  });
+  document
+    .querySelector<HTMLInputElement>("#ext-agent-avatar-input")
+    ?.addEventListener("change", async (ev) => {
+      const input = ev.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = "";
+      if (!file || modal.kind !== "external-agents" || modal.saving) return;
+      const currentModal = modal;
+      try {
+        currentModal.avatarDraft = await fileToCustomAvatarDataUrl(file);
+        currentModal.error = undefined;
+      } catch (err) {
+        currentModal.error = err instanceof Error ? err.message : String(err);
+      }
+      if (modal === currentModal) rerenderPreservingScroll();
+    });
+  document.querySelector("#ext-agent-avatar-clear-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "external-agents" || modal.saving) return;
+    modal.avatarDraft = null;
+    rerenderPreservingScroll();
+  });
 
   document
     .querySelectorAll<HTMLInputElement>(
@@ -27724,6 +27939,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         providerPreset: currentModal.providerPresetDraft || null,
         supportsVision: currentModal.supportsVisionDraft,
         enableComputerUse: currentModal.enableComputerUseDraft,
+        avatarUrl: currentModal.avatarDraft ?? "",
       });
       if (saved && modal === currentModal) {
         currentModal.editingId = null;
@@ -27737,6 +27953,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         currentModal.providerPresetDraft = "";
         currentModal.supportsVisionDraft = false;
         currentModal.enableComputerUseDraft = false;
+        currentModal.avatarDraft = null;
         currentModal.fetchedModels = [];
       }
     } finally {
@@ -27909,6 +28126,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
             proxyPoolId: supportsProxy ? proxyPoolId ?? "" : undefined,
             proxyPoolNodeId: supportsProxy ? proxyPoolNodeId ?? "" : undefined,
             proxyViaRelay,
+            customAvatarUrl: currentModal.customAvatarDraft ?? "",
           });
         if (
           saved &&
@@ -28130,11 +28348,18 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
             .map((r) => ({
               member: r.member,
               role: r.role.trim(),
+              title: (r.title ?? "").trim(),
               cueAgentUid: r.cueAgentUid || null,
               workNote: (r.workNote ?? "").trim(),
               workNoteUpdatedAtMs: r.workNoteUpdatedAtMs ?? 0,
             }))
-            .filter((r) => r.role.length > 0 || Boolean(r.cueAgentUid) || r.workNote.length > 0),
+            .filter(
+              (r) =>
+                r.role.length > 0 ||
+                r.title.length > 0 ||
+                Boolean(r.cueAgentUid) ||
+                r.workNote.length > 0
+            ),
         });
         if (!knowledgeOk) {
           return;
@@ -28981,6 +29206,7 @@ function groupModalVisualSignature(s: ManagerSnapshot): string {
       a.alias,
       a.authState,
       a.avatarUrl,
+      a.customAvatarUrl ? `${a.customAvatarUrl.length}:${a.customAvatarUrl.slice(-32)}` : "",
       a.cookieExpiresAtMs,
       a.cookieSessionOnly,
     ]),
@@ -29061,7 +29287,16 @@ function syncModalVisualSignature(s: ManagerSnapshot): string {
 
 function externalAgentsModalVisualSignature(s: ManagerSnapshot): string {
   return JSON.stringify(
-    (s.externalAgents ?? []).map((e) => [e.id, e.kind, e.name, e.baseUrl, e.model, e.command, e.hostDeviceId ?? ""])
+    (s.externalAgents ?? []).map((e) => [
+      e.id,
+      e.kind,
+      e.name,
+      e.baseUrl,
+      e.model,
+      e.command,
+      e.hostDeviceId ?? "",
+      e.avatarUrl ? `${e.avatarUrl.length}:${e.avatarUrl.slice(-32)}` : "",
+    ])
   );
 }
 
