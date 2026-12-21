@@ -1939,9 +1939,6 @@ const BRAIN_MODEL_PRESETS: Array<{
     model: "claude-sonnet-4",
     supportsVision: true,
   },
-  { presetId: "hermes", label: "Hermes (VPS)", kind: "openai_api", name: "Hermes", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/hermes/v1", model: "hermes", command: "", args: "", supportsVision: false },
-  { presetId: "pally", label: "Pally", kind: "openai_api", name: "Pally", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/pally/v1", model: "pally", command: "", args: "", supportsVision: false },
-  { presetId: "instinct", label: "Instinct", kind: "openai_api", name: "Instinct", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/instinct/v1", model: "instinct", command: "", args: "", supportsVision: false },
   {
     presetId: "openai",
     label: "OpenAI",
@@ -1995,6 +1992,9 @@ const EXTERNAL_AGENT_PRESETS: Array<{
   args: string;
   supportsVision: boolean;
 }> = [
+  { presetId: "hermes", label: "Hermes (VPS)", kind: "openai_api", name: "Hermes", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/hermes/v1", model: "hermes", command: "", args: "", supportsVision: false },
+  { presetId: "pally", label: "Pally", kind: "openai_api", name: "Pally", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/pally/v1", model: "pally", command: "", args: "", supportsVision: false },
+  { presetId: "instinct", label: "Instinct", kind: "openai_api", name: "Instinct", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/instinct/v1", model: "instinct", command: "", args: "", supportsVision: false },
   {
     presetId: "openai",
     label: "OpenAI",
