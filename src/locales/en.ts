@@ -1805,4 +1805,8 @@ export const english = {
   "图片压缩后仍然过大，请换一张图片": "Image is still too large after compression, please choose another",
   "群内职位（如：主持人 / 财务 / 审核）": "Group title (e.g. Moderator / Finance / Reviewer)",
   "极简灰": "Minimal Gray",
+  "本轮": "This round",
+  "{0} 待确认": "{0} awaiting approval",
+  "{0} 受阻": "{0} blocked",
 } as const;
+

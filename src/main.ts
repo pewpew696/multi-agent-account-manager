@@ -29479,6 +29479,7 @@ async function bootstrap(): Promise<void> {
     activeComposerPasteHandler(ev);
   });
 
+  const pendingStreamRenders = new Map<string, { content: string; atBottom: boolean }>();
   await Promise.allSettled([
     withBootTimeout(
       listen<[string, string, string]>("manager-stream-text", ({ payload: [key, id, content] }) => {
@@ -29503,8 +29504,23 @@ async function bootstrap(): Promise<void> {
       return;
     }
     const atBottom = chatScrollStates[key]?.atBottom ?? true;
-    body.innerHTML = renderMessageTextWithMentions(content, group ? computeGroupMemberAliasesForRender(snapshot, group) : []);
-    if (atBottom) setChatScrollTopProgrammatically(container, container.scrollHeight, true);
+    // Coalesce stream chunks into one markdown render per animation frame;
+    // providers can emit many small chunks per second and re-parsing the
+    // whole message each time janks the S22 WebView.
+    const pending = pendingStreamRenders.get(id);
+    if (pending) {
+      pending.content = content;
+      pending.atBottom = atBottom;
+    } else {
+      const entry = { content, atBottom };
+      pendingStreamRenders.set(id, entry);
+      requestAnimationFrame(() => {
+        pendingStreamRenders.delete(id);
+        if (!body.isConnected) return;
+        body.innerHTML = renderMessageTextWithMentions(entry.content, group ? computeGroupMemberAliasesForRender(snapshot!, group) : []);
+        if (entry.atBottom) setChatScrollTopProgrammatically(container, container.scrollHeight, true);
+      });
+    }
       }, { target: "manager" }),
       3000,
       "listen:manager-stream-text"
