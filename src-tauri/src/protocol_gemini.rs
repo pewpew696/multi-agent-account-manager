@@ -1042,7 +1042,7 @@ pub async fn send_and_stream_reply(
     if let Some(ref ext) = att.extracted_text {
       let clean = ext.trim();
       if !clean.is_empty() {
-        text_blocks.push(format!("[附件 {} 内容]\n{}", att.name, clean));
+        text_blocks.push(format!("[Attachment {} content]\n{}", att.name, clean));
         continue;
       }
     }

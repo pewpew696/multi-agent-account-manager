@@ -22,7 +22,7 @@ pub fn build_note_index_prompt(notes: &[NoteRecord]) -> String {
 
   let mut lines = Vec::new();
   if sorted.is_empty() {
-    lines.push("（当前笔记本为空）".to_string());
+    lines.push("(The notebook is currently empty)".to_string());
   } else {
     for note in sorted.into_iter().take(30) {
       let tags_str = if note.tags.is_empty() {
@@ -47,14 +47,14 @@ pub fn build_note_index_prompt(notes: &[NoteRecord]) -> String {
       let snippet: String = flat.chars().take(60).collect();
       let pin_mark = if note.pinned { "★ " } else { "" };
       lines.push(format!(
-        "- [id:{}] {}{}{} | 摘要：{}",
+        "- [id:{}] {}{}{} | Summary: {}",
         note.id, pin_mark, note.title, tags_str, snippet
       ));
     }
   }
 
   format!(
-    "[全局笔记本目录]\n{}\n\n[笔记本读写协议]\n当且仅当用户明确要求读取、记录、整理、修改或删除笔记，或需要把重要结论沉淀到笔记本时，可在回复中附带 ```note_action 代码块（普通问答不要随意修改笔记）：\n- 新建：{{\"action\":\"create\",\"title\":\"标题\",\"content\":\"Markdown正文\",\"tags\":[\"标签\"],\"pinned\":false}}\n- 追加：{{\"action\":\"append\",\"noteId\":\"笔记ID\",\"title\":\"或按标题匹配\",\"content\":\"追加内容\"}}\n- 改写（需用户确认）：{{\"action\":\"replace\",\"noteId\":\"笔记ID\",\"title\":\"可选新标题\",\"content\":\"完整新正文\",\"tags\":[\"可选\"]}}\n- 删除（需用户确认）：{{\"action\":\"delete\",\"noteId\":\"笔记ID\",\"title\":\"或按标题匹配\"}}\n- 读取全文（系统会自动把全文回喂给你继续作答）：{{\"action\":\"read\",\"noteId\":\"笔记ID\",\"title\":\"或按标题匹配\"}}\n支持单对象、JSON 数组或 {{\"actions\":[...]}}，单次回复最多执行 5 个动作。",
+    "[Global notebook index]\n{}\n\n[Notebook read/write protocol]\nOnly when the user explicitly asks to read, record, organize, modify, or delete notes, or when an important conclusion should be saved to the notebook, you may include a ```note_action code block in your reply (do not modify notes during ordinary Q&A):\n- Create: {{\"action\":\"create\",\"title\":\"Title\",\"content\":\"Markdown body\",\"tags\":[\"tag\"],\"pinned\":false}}\n- Append: {{\"action\":\"append\",\"noteId\":\"note ID\",\"title\":\"or match by title\",\"content\":\"text to append\"}}\n- Rewrite (requires user confirmation): {{\"action\":\"replace\",\"noteId\":\"note ID\",\"title\":\"optional new title\",\"content\":\"complete new body\",\"tags\":[\"optional\"]}}\n- Delete (requires user confirmation): {{\"action\":\"delete\",\"noteId\":\"note ID\",\"title\":\"or match by title\"}}\n- Read full text (the system will feed the full note back to you so you can continue): {{\"action\":\"read\",\"noteId\":\"note ID\",\"title\":\"or match by title\"}}\nA single object, a JSON array, or {{\"actions\":[...]}} is supported; at most 5 actions run per reply.",
     lines.join("\n")
   )
 }
@@ -264,7 +264,7 @@ pub fn build_read_followup_prompt(
   for (nid, title, content) in read_results.iter().take(2) {
     let trimmed = if content.chars().count() > 8000 {
       let cut: String = content.chars().take(8000).collect();
-      format!("{cut}\n…（正文过长已截断）")
+      format!("{cut}\n...(body truncated; it was too long)")
     } else {
       content.clone()
     };
@@ -273,13 +273,13 @@ pub fn build_read_followup_prompt(
 
   let question = original_user_msg.trim();
   let q_part = if question.is_empty() {
-    "（见上文对话）".to_string()
+    "(see the conversation above)".to_string()
   } else {
     question.to_string()
   };
 
   format!(
-    "[系统回传：已为你读取以下笔记全文]\n{}\n\n[用户原问题]\n{}\n\n请基于以上笔记全文直接给出最终答复；如用户要求修改或保存内容，可按协议输出 create/append/replace/delete，不要再重复 read 同一篇笔记。",
+    "[System: the full text of the following note has been read for you]\n{}\n\n[User's original question]\n{}\n\nGive your final answer directly based on the full note above; if the user asked to modify or save content, you may output create/append/replace/delete per the protocol, but do not read the same note again. Reply in the user's language.",
     notes_sections.join("\n\n---\n\n"),
     q_part
   )
@@ -305,7 +305,7 @@ mod tests {
   #[test]
   fn build_index_empty_and_non_empty() {
     let empty = build_note_index_prompt(&[]);
-    assert!(empty.contains("（当前笔记本为空）"));
+    assert!(empty.contains("(The notebook is currently empty)"));
     assert!(empty.contains("```note_action"));
 
     let notes = vec![

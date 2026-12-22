@@ -219,48 +219,48 @@ pub fn build_desktop_control_prompt_with_hosts(
   }).unwrap_or("macOS / Windows");
   let mut host_lines: Vec<String> = Vec::new();
   if let Some(os) = local_os {
-    host_lines.push(format!("- 本机（{os}）：默认不传 target 即控制本机"));
+    host_lines.push(format!("- This computer ({os}): omit target to control this computer"));
   }
   for (dev_id, dev_name, plat) in remote_hosts {
-    host_lines.push(format!("- {dev_name}（{plat}，target=\"{dev_id}\"）"));
+    host_lines.push(format!("- {dev_name} ({plat}, target=\"{dev_id}\")"));
   }
   let host_section = if host_lines.is_empty() {
-    format!("当前可用电脑：{host_os_label}。")
+    format!("Currently available computer: {host_os_label}.")
   } else {
     format!(
-      "当前可操控的在线电脑设备：\n{}\n\
-      说明：跨设备操作时在 JSON 中传入 \"target\"（可填设备 ID、设备名或 macOS/Windows）；仅有一台可用电脑时可省略 \"target\"。",
+      "Online computers you can control:\n{}\n\
+      Note: for cross-device actions, pass \"target\" in the JSON (a device ID, device name, or macOS/Windows); omit \"target\" when only one computer is available.",
       host_lines.join("\n")
     )
   };
   format!(
-    "[电脑控制协议]\n\
+    "[Computer control protocol]\n\
 {host_section}\n\
-重要：严禁只口头回复「我来看看/我来查一下」就结束！只要用户要求查看或操作电脑，必须在本次回复中直接输出 ```diehao-desktop 代码块，否则叠号不会执行任何工具。\n\
-查看目录或读写文件优先使用 desktop_file，仅在必要时使用与目标系统匹配的 desktop_shell。\n\
-你已连接用户授权的「叠号桌面控制器」，仅当用户明确要求查看或操作电脑时使用。如需调用工具，请在回复中输出一个或多个 ```diehao-desktop 代码块（每块内为 JSON，支持对象或对象数组），系统会自动执行并把结果/截图回传给你继续完成任务；普通问答请勿输出该代码块。\n\
-非侵入优先原则：\n\
-- 能用后台工具（desktop_file、desktop_shell / CLI / AppleScript、desktop_clipboard、desktop_send_file）完成时，优先后台完成，尽量不抢占用户当前窗口焦点、鼠标和键盘。\n\
-- 严禁通过截屏、鼠标或键盘去操作「叠号」自身聊天窗口！需要将电脑文件/图片发回当前对话（或手机端）时，直接调用 desktop_send_file(path=\"...\")。\n\
-- 仅在目标应用无后台/CLI 接口时才调用 desktop_open / desktop_mouse / desktop_keyboard，尽量用最少的快捷键步骤完成操作。\n\
-发送附件/图片说明：\n\
-- 用户的当前消息即明确指令（无需因截图中出现叠号聊天窗口而二次索要确认）。若消息附带 [本地附件文件路径]，表示用户发送的图片/文件已保存在这些绝对路径。\n\
-- 向微信/聊天软件发送图片时：先调用 desktop_clipboard(action=\"write_image\", path=\"本地图片路径\") 将图片写入系统剪贴板，再用 desktop_open 打开应用并用快捷键（如 cmd+f 搜索联系人并回车）进入目标会话，最后粘贴（cmd+v / ctrl+v）并回车发送。\n\
-格式：\n\
+Important: never just reply verbally with \"let me take a look / let me check\" and stop! Whenever the user asks you to view or operate the computer, output a ```diehao-desktop code block directly in this reply, otherwise Sulvia will not execute any tool.\n\
+Prefer desktop_file for browsing directories and reading/writing files; use the desktop_shell matching the target system only when needed.\n\
+You are connected to the user-authorized \"Sulvia desktop controller\"; use it only when the user explicitly asks you to view or operate the computer. To call a tool, output one or more ```diehao-desktop code blocks in your reply (JSON inside each block, an object or an array of objects); the system executes them automatically and sends the results/screenshots back so you can continue the task. Do not output this code block for ordinary Q&A.\n\
+Non-invasive first:\n\
+- When a background tool (desktop_file, desktop_shell / CLI / AppleScript, desktop_clipboard, desktop_send_file) can do the job, prefer the background route and avoid stealing the user's window focus, mouse, and keyboard.\n\
+- Never operate Sulvia's own chat window via screenshots, mouse, or keyboard! To send a computer file/image back to the current conversation (or phone), call desktop_send_file(path=\"...\") directly.\n\
+- Only call desktop_open / desktop_mouse / desktop_keyboard when the target app has no background/CLI interface, using as few shortcut steps as possible.\n\
+Sending attachments/images:\n\
+- The user's current message is an explicit instruction (do not ask for confirmation again just because a Sulvia chat window appears in a screenshot). If the message carries [Local attachment file paths], the user's images/files are saved at those absolute paths.\n\
+- To send an image to WeChat or another chat app: first call desktop_clipboard(action=\"write_image\", path=\"local image path\") to put the image on the system clipboard, then use desktop_open to open the app and shortcuts (for example cmd+f to search a contact and Enter) to reach the target conversation, then paste (cmd+v / ctrl+v) and press Enter to send.\n\
+Format:\n\
 ```diehao-desktop\n\
-{{\"tool\":\"工具名\",\"target\":\"可选目标设备名或ID\",\"args\":{{参数}}}}\n\
+{{\"tool\":\"tool name\",\"target\":\"optional target device name or ID\",\"args\":{{arguments}}}}\n\
 ```\n\
-可用工具（屏幕坐标统一使用 0..1000 归一化坐标）：\n\
-- desktop_ui_tree: {{\"max_nodes\":60}} — 读取前台窗口控件树与精确坐标（定位按钮前优先用它）\n\
-- desktop_screenshot: {{\"display_index\":0}} — 截取当前屏幕画面\n\
+Available tools (screen coordinates are normalized to 0..1000):\n\
+- desktop_ui_tree: {{\"max_nodes\":60}} — read the foreground window's control tree and exact coordinates (prefer this before locating buttons)\n\
+- desktop_screenshot: {{\"display_index\":0}} — capture the current screen\n\
 - desktop_mouse: {{\"action\":\"move|click|double_click|right_click|drag|scroll\",\"x\":500,\"y\":500,\"to_x\":0,\"to_y\":0,\"delta\":3}}\n\
 - desktop_keyboard: {{\"action\":\"type|hotkey\",\"text\":\"...\",\"keys\":[\"cmd\",\"c\"]}}\n\
 - desktop_clipboard: {{\"action\":\"read|write|write_image\",\"text\":\"...\",\"path\":\"/abs/image.png\"}}\n\
-- desktop_open: {{\"target\":\"应用名、文件路径或 https:// 链接\"}}\n\
+- desktop_open: {{\"target\":\"app name, file path, or https:// link\"}}\n\
 - desktop_file: {{\"action\":\"list|read|write\",\"path\":\"~/Desktop\",\"content\":\"...\"}}\n\
-- desktop_send_file: {{\"path\":\"/abs/file.zip\",\"name\":\"可选显示名\"}} — 将目标电脑上的本地文件/图片直接回传到当前聊天（远程时自动加密同步至手机）\n\
+- desktop_send_file: {{\"path\":\"/abs/file.zip\",\"name\":\"optional display name\"}} — send a local file/image from the target computer back to the current chat (encrypted sync to phone when remote)\n\
 - desktop_shell: {{\"command\":\"...\",\"workdir\":\"...\",\"timeout_secs\":30}}\n\
-- desktop_browser: {{\"action\":\"fetch|search\",\"url\":\"https://...\",\"query\":\"...\",\"render_js\":false}} — 后台检索网页或抓取页面正文，不抢占用户前台浏览器焦点（查网页优先使用此工具）"
+- desktop_browser: {{\"action\":\"fetch|search\",\"url\":\"https://...\",\"query\":\"...\",\"render_js\":false}} — search the web or fetch page text in the background without stealing the user's foreground browser focus (prefer this for web lookups). Reply in the user's language."
   )
 }
 
@@ -283,7 +283,7 @@ pub fn build_webview_desktop_bridge_js(
 ) -> String {
   let mut host_items: Vec<Value> = Vec::new();
   if let Some(os) = local_os {
-    host_items.push(json!({ "id": "__local__", "name": "本机", "platform": os }));
+    host_items.push(json!({ "id": "__local__", "name": "This computer", "platform": os }));
   }
   for (id, name, plat) in remote_hosts {
     host_items.push(json!({ "id": id, "name": name, "platform": plat }));
@@ -317,7 +317,7 @@ pub fn build_webview_desktop_bridge_js(
 
     var TOOL_RE = /^desktop_(ui_tree|screenshot|mouse|keyboard|clipboard|open|file|send_file|shell|browser)$/i;
     var READ_ONLY_TOOLS = new Set(['desktop_ui_tree', 'desktop_screenshot', 'desktop_browser']);
-    var RESULT_MARKERS = ['[本机桌面控制执行结果]', '[远程电脑执行结果]'];
+    var RESULT_MARKERS = ['[Local desktop control result]', '[Remote computer result]', '[本机桌面控制执行结果]', '[远程电脑执行结果]'];
     var pendingRequests = new Map();
     var processedEls = new WeakSet();
     var baselineEls = new WeakSet();
@@ -566,13 +566,13 @@ pub fn build_webview_desktop_bridge_js(
       var card = ensureCardHost(el);
       card.innerHTML = '';
       var span = document.createElement('span');
-      span.textContent = (isDesktop ? '💻 正在本机执行：' : '💻 正在远程电脑执行：') + formatBatchSummary(info.items) + ' …';
+      span.textContent = (isDesktop ? '💻 Executing on this computer: ' : '💻 Executing on the remote computer: ') + formatBatchSummary(info.items) + ' …';
       card.appendChild(span);
       pendingRequests.set(reqId, {{ el: el, card: card, info: info, fp: fp }});
       if (!postToNative(reqId, info.rawJson, approved)) {{
         pendingRequests.delete(reqId);
         inFlightJson.delete(info.rawJson);
-        card.textContent = '❌ 无法连接叠号原生控制桥';
+        card.textContent = '❌ Cannot connect to the Sulvia native control bridge';
       }}
     }}
 
@@ -581,23 +581,23 @@ pub fn build_webview_desktop_bridge_js(
       card.innerHTML = '';
       var label = document.createElement('div');
       label.style.cssText = 'font-weight:600;margin-bottom:6px;word-break:break-word;';
-      label.textContent = (isBaseline ? '💻 电脑操作指令：' : '⚠️ 需确认在电脑执行：') + formatBatchSummary(info.items);
+      label.textContent = (isBaseline ? '💻 Computer action: ' : '⚠️ Confirm execution on the computer: ') + formatBatchSummary(info.items);
       card.appendChild(label);
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
       var btnOk = document.createElement('button');
       btnOk.type = 'button';
-      btnOk.textContent = isBaseline ? '在电脑上执行' : '允许执行';
+      btnOk.textContent = isBaseline ? 'Execute on computer' : 'Allow execution';
       btnOk.style.cssText = 'padding:5px 10px;border:none;border-radius:7px;background:#2563eb;color:#fff;font-size:12px;font-weight:600;cursor:pointer;';
       btnOk.onclick = function() {{
         triggerExecute(el, info, true, true);
       }};
       var btnCancel = document.createElement('button');
       btnCancel.type = 'button';
-      btnCancel.textContent = '忽略';
+      btnCancel.textContent = 'Ignore';
       btnCancel.style.cssText = 'padding:5px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#475569;font-size:12px;cursor:pointer;';
       btnCancel.onclick = function() {{
-        card.textContent = '已忽略该电脑指令';
+        card.textContent = 'Computer action ignored';
       }};
       row.appendChild(btnOk);
       row.appendChild(btnCancel);
@@ -752,9 +752,9 @@ pub fn build_webview_desktop_bridge_js(
         renderManualOrApproval(entry.el, entry.info, false);
         return;
       }}
-      var summary = (res && res.summaryText) ? String(res.summaryText) : '已执行完成';
+      var summary = (res && res.summaryText) ? String(res.summaryText) : 'Execution complete';
       var ok = !!(res && res.ok);
-      var hostName = (res && res.hostName) ? String(res.hostName) : (isDesktop ? '本机' : '远程电脑');
+      var hostName = (res && res.hostName) ? String(res.hostName) : (isDesktop ? 'this computer' : 'the remote computer');
       if (entry && entry.card) {{
         var card = entry.card;
         card.innerHTML = '';
@@ -762,7 +762,7 @@ pub fn build_webview_desktop_bridge_js(
         card.style.background = ok ? 'rgba(240,253,244,0.95)' : 'rgba(254,242,242,0.95)';
         var head = document.createElement('div');
         head.style.cssText = 'font-weight:600;margin-bottom:4px;';
-        head.textContent = ok ? ('✓ 已在 ' + hostName + ' 执行') : ('✗ ' + hostName + ' 执行失败');
+        head.textContent = ok ? ('✓ Executed on ' + hostName) : ('✗ Execution failed on ' + hostName);
         card.appendChild(head);
         var pre = document.createElement('pre');
         pre.style.cssText = 'margin:4px 0;padding:6px;border-radius:6px;background:rgba(15,23,42,0.06);white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto;font-size:11px;';
@@ -773,10 +773,10 @@ pub fn build_webview_desktop_bridge_js(
         tip.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:4px;';
         var statusTxt = document.createElement('span');
         statusTxt.style.cssText = 'font-size:11px;color:#475569;flex:1;';
-        statusTxt.textContent = autoFilled ? '已回传给当前对话继续分析' : '未识别到发送按钮，请点右侧按钮填入';
+        statusTxt.textContent = autoFilled ? 'Sent back to the current conversation for further analysis' : 'Send button not recognized; tap the button on the right to fill it in';
         var fillBtn = document.createElement('button');
         fillBtn.type = 'button';
-        fillBtn.textContent = '填入输入框';
+        fillBtn.textContent = 'Fill into input box';
         fillBtn.style.cssText = 'padding:3px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:11px;cursor:pointer;';
         fillBtn.onclick = function() {{ fillInputElement(findChatInput(), summary); }};
         tip.appendChild(statusTxt);
@@ -794,7 +794,7 @@ pub fn build_webview_desktop_bridge_js(
       var inp = findChatInput();
       if (!inp) return false;
       var curVal = (inp.value || inp.textContent || '').trim();
-      var combined = window.__diehaoDesktopProtocolHint + (curVal ? ('\n\n我的指令：' + curVal) : '\n\n请先等待我描述具体要电脑做的事。');
+      var combined = window.__diehaoDesktopProtocolHint + (curVal ? ('\n\nMy instruction: ' + curVal) : '\n\nPlease wait for me to describe what to do on the computer.');
       fillInputElement(inp, combined);
       return true;
     }};
@@ -1203,13 +1203,13 @@ pub fn detect_sensitive_file_path(path: &std::path::Path) -> Option<&'static str
 
   for seg in &components {
     match seg.as_str() {
-      ".ssh" => return Some("SSH 密钥目录"),
-      ".gnupg" => return Some("GPG 密钥目录"),
-      ".aws" => return Some("AWS 凭据目录"),
-      ".kube" => return Some("Kubernetes 配置目录"),
-      ".azure" => return Some("Azure 凭据目录"),
-      ".docker" => return Some("Docker 凭据目录"),
-      "keychains" => return Some("系统钥匙串目录"),
+      ".ssh" => return Some("SSH key directory"),
+      ".gnupg" => return Some("GPG key directory"),
+      ".aws" => return Some("AWS credentials directory"),
+      ".kube" => return Some("Kubernetes config directory"),
+      ".azure" => return Some("Azure credentials directory"),
+      ".docker" => return Some("Docker credentials directory"),
+      "keychains" => return Some("system keychain directory"),
       _ => {}
     }
   }
@@ -1219,7 +1219,7 @@ pub fn detect_sensitive_file_path(path: &std::path::Path) -> Option<&'static str
     || normalized.ends_with("etc/gshadow")
     || normalized.ends_with("etc/sudoers")
   {
-    return Some("系统敏感权限文件");
+    return Some("sensitive system permission file");
   }
 
   if let Some(fname) = path
@@ -1241,7 +1241,7 @@ pub fn detect_sensitive_file_path(path: &std::path::Path) -> Option<&'static str
         | "login data"
         | "cookies"
     ) {
-      return Some("敏感凭据或密钥文件");
+      return Some("sensitive credential or key file");
     }
     if fname == ".env"
       || (fname.starts_with(".env.")
@@ -1250,7 +1250,7 @@ pub fn detect_sensitive_file_path(path: &std::path::Path) -> Option<&'static str
           ".env.example" | ".env.sample" | ".env.template"
         ))
     {
-      return Some("环境变量密钥文件 (.env)");
+      return Some("environment secret file (.env)");
     }
   }
   None
@@ -1291,7 +1291,7 @@ pub fn summarize_tool_call(name: &str, args: &Value) -> String {
       let action = args.get("action").and_then(|v| v.as_str()).unwrap_or("click");
       let x = args.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
       let y = args.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
-      format!("鼠标操作 {action} ({x:.0}, {y:.0})")
+      format!("Mouse {action} ({x:.0}, {y:.0})")
     }
     "desktop_keyboard" => {
       let action = args.get("action").and_then(|v| v.as_str()).unwrap_or("type");
@@ -1301,7 +1301,7 @@ pub fn summarize_tool_call(name: &str, args: &Value) -> String {
           .and_then(|v| v.as_array())
           .map(|arr| arr.iter().filter_map(|k| k.as_str()).collect())
           .unwrap_or_default();
-        format!("快捷键 {}", keys.join(" + "))
+        format!("Shortcut {}", keys.join(" + "))
       } else {
         let text: String = args
           .get("text")
@@ -1310,14 +1310,14 @@ pub fn summarize_tool_call(name: &str, args: &Value) -> String {
           .chars()
           .take(40)
           .collect();
-        format!("键盘输入「{text}」")
+        format!("Type \"{text}\"")
       }
     }
     "desktop_clipboard" => {
       let action = args.get("action").and_then(|v| v.as_str()).unwrap_or("read");
       if action == "write_image" {
         let path = args.get("path").and_then(|v| v.as_str()).unwrap_or("");
-        format!("写入图片到剪贴板：{path}")
+        format!("Write image to clipboard: {path}")
       } else if action == "write" {
         let text: String = args
           .get("text")
@@ -1326,19 +1326,19 @@ pub fn summarize_tool_call(name: &str, args: &Value) -> String {
           .chars()
           .take(40)
           .collect();
-        format!("写入剪贴板「{text}」")
+        format!("Write to clipboard: \"{text}\"")
       } else {
-        "读取剪贴板".to_string()
+        "Read clipboard".to_string()
       }
     }
     "desktop_open" => {
       let target = args.get("target").and_then(|v| v.as_str()).unwrap_or("");
-      format!("打开应用/链接：{target}")
+      format!("Open app/link: {target}")
     }
     "desktop_file" => {
       let action = args.get("action").and_then(|v| v.as_str()).unwrap_or("read");
       let path = args.get("path").and_then(|v| v.as_str()).unwrap_or("");
-      format!("文件操作 {action}：{path}")
+      format!("File {action}: {path}")
     }
     "desktop_browser" => {
       let action = args.get("action").and_then(|v| v.as_str()).unwrap_or("fetch");
@@ -1347,7 +1347,7 @@ pub fn summarize_tool_call(name: &str, args: &Value) -> String {
       } else {
         args.get("url").and_then(|v| v.as_str()).unwrap_or("")
       };
-      format!("后台浏览 {action}：{detail}")
+      format!("Background browse {action}: {detail}")
     }
     "desktop_shell" => {
       let cmd: String = args
@@ -1357,15 +1357,15 @@ pub fn summarize_tool_call(name: &str, args: &Value) -> String {
         .chars()
         .take(120)
         .collect();
-      format!("执行终端命令：\n{cmd}")
+      format!("Run terminal command:\n{cmd}")
     }
-    "desktop_ui_tree" => "读取前台控件树".to_string(),
-    "desktop_screenshot" => "截取屏幕".to_string(),
+    "desktop_ui_tree" => "Read foreground control tree".to_string(),
+    "desktop_screenshot" => "Take screenshot".to_string(),
     "desktop_send_file" => {
       let path = args.get("path").and_then(|v| v.as_str()).unwrap_or("");
-      format!("发送文件到当前聊天：{path}")
+      format!("Send file to current chat: {path}")
     }
-    _ => format!("桌面工具 {name}"),
+    _ => format!("Desktop tool {name}"),
   }
 }
 
@@ -1394,7 +1394,7 @@ pub fn evaluate_app_guard(
     }
     if (!name_l.is_empty() && name_l.contains(&b)) || (!id_l.is_empty() && id_l.contains(&b)) {
       return Err(format!(
-        "前台应用「{app_name}」({app_id}) 命中安全黑名单「{blocked}」，已阻止操控"
+        "Foreground app \"{app_name}\" ({app_id}) matches the safety blocklist \"{blocked}\"; control blocked"
       ));
     }
   }
@@ -1410,7 +1410,7 @@ pub fn evaluate_app_guard(
     });
     if !matched {
       return Err(format!(
-        "前台应用「{app_name}」({app_id}) 不在允许操控白名单内，已阻止操控"
+        "Foreground app \"{app_name}\" ({app_id}) is not on the control allowlist; control blocked"
       ));
     }
   }
@@ -1428,7 +1428,7 @@ pub fn check_permissions() -> DesktopPermissionStatus {
 
 #[cfg(not(desktop))]
 pub fn open_permission_settings(_kind: &str) -> Result<(), String> {
-  Err("移动端不支持桌面控制权限设置".to_string())
+  Err("Desktop control permission settings are not supported on mobile".to_string())
 }
 
 #[cfg(desktop)]

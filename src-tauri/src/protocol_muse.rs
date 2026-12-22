@@ -307,7 +307,7 @@ pub async fn auth_check(
   cookie_header: &str,
 ) -> ProtocolOutcome<bool> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let Ok(client) = build_protocol_http_client(proxy_url, 15) else {
     return ProtocolOutcome::FallbackWebView("初始化 Muse 协议客户端失败".to_string());
@@ -325,7 +325,7 @@ pub async fn auth_check(
   let status = resp.status().as_u16();
   let body_text = resp.text().await.unwrap_or_default();
   if status == 401 {
-    return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+    return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
   }
   if status == 403 {
     let trimmed = body_text.trim_start();
@@ -339,13 +339,13 @@ pub async fn auth_check(
     if looks_like_waf_html {
       return ProtocolOutcome::FallbackWebView("Muse 鉴权被风控拦截(403)，请检查代理节点".to_string());
     }
-    return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+    return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
   }
   if let Ok(v) = serde_json::from_str::<Value>(&body_text) {
     if v.get("ok").and_then(|b| b.as_bool()) == Some(true) {
       return ProtocolOutcome::Ok(true);
     }
-    return ProtocolOutcome::NeedsAuth("Muse 会话未登录".to_string());
+    return ProtocolOutcome::NeedsAuth("Muse is not signed in".to_string());
   }
   ProtocolOutcome::FallbackWebView("Muse 鉴权响应解析失败".to_string())
 }
@@ -827,7 +827,7 @@ pub async fn fetch_gateway_creds(
         }
       };
       if resp.status().as_u16() == 401 || resp.status().as_u16() == 403 {
-        return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+        return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
       }
       if !resp.status().is_success() {
         continue;
@@ -894,7 +894,7 @@ pub async fn fetch_gateway_creds(
   };
   let tok_status = tok_resp.status().as_u16();
   if tok_status == 401 {
-    return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+    return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
   }
   if tok_status == 403 {
     let body_text = tok_resp.text().await.unwrap_or_default();
@@ -907,7 +907,7 @@ pub async fn fetch_gateway_creds(
     if looks_like_waf {
       return ProtocolOutcome::FallbackWebView("Muse 获取 token 触发站点风控 (HTTP 403)".to_string());
     }
-    return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+    return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
   }
   if !(200..300).contains(&tok_status) {
     return ProtocolOutcome::FallbackWebView(format!("Muse 获取 token 失败: HTTP {tok_status}"));
@@ -1835,7 +1835,7 @@ impl MuseNoiseConn {
       || clean_aid.contains('\\')
       || clean_aid.contains("..")
     {
-      return Err("Muse 审批 ID 格式无效".to_string());
+      return Err("Invalid Muse approval ID format".to_string());
     }
     let clean_decision = wire_decision.trim().to_ascii_lowercase();
     let mut decide_body = serde_json::json!({
@@ -5547,7 +5547,7 @@ async fn try_handle_muse_approval(
                 return None;
               }
               MuseDecideOutcome::NeedsAuth => {
-                return Some(ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string()));
+                return Some(ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string()));
               }
               MuseDecideOutcome::HttpError(status, resp_val) => {
                 eprintln!(
@@ -6910,7 +6910,7 @@ async fn stream_muse_reply_core_ext(
           }
           return (
             ProtocolOutcome::Ok(ProtocolReply {
-              text: "已拒绝 Muse 审批请求，任务已停止继续执行。".to_string(),
+              text: "Muse approval request rejected; the task has stopped.".to_string(),
               media: Vec::new(),
               thread_url: None,
             }),
@@ -7417,7 +7417,7 @@ async fn stream_muse_reply_core_ext(
   } else if state.post_deny_resume {
     (
       ProtocolOutcome::Ok(ProtocolReply {
-        text: "已拒绝 Muse 审批请求，任务已停止继续执行。".to_string(),
+        text: "Muse approval request rejected; the task has stopped.".to_string(),
         media: Vec::new(),
         thread_url: None,
       }),
@@ -7619,7 +7619,7 @@ pub async fn send_side_chat_prompt_with_title(
   prompt: &str,
 ) -> ProtocolOutcome<ProtocolReply> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let _side_chat_guard = side_chat_account_lock(account_uuid).lock_owned().await;
   let client = match build_protocol_http_client(proxy_url, 30) {
@@ -7924,7 +7924,7 @@ pub async fn send_group_session_stream_reply(
   checkpoint: Option<SubmissionCheckpoint<'_, bool>>,
 ) -> ProtocolOutcome<ProtocolReply> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let _side_chat_guard = side_chat_account_lock(account_uuid).lock_owned().await;
   let client = match build_protocol_http_client(proxy_url, 30) {
@@ -8020,7 +8020,7 @@ pub async fn send_side_chat_stream_reply(
   checkpoint: Option<SubmissionCheckpoint<'_, bool>>,
 ) -> ProtocolOutcome<ProtocolReply> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let _side_chat_guard = side_chat_account_lock(account_uuid).lock_owned().await;
   let client = match build_protocol_http_client(proxy_url, 30) {
@@ -8088,7 +8088,7 @@ async fn send_and_stream_reply_in_session(
   checkpoint: Option<SubmissionCheckpoint<'_, bool>>,
 ) -> ProtocolOutcome<ProtocolReply> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let client = match build_protocol_http_client(proxy_url, 30) {
     Ok(c) => c,
@@ -8189,7 +8189,7 @@ async fn send_on_connected_muse(
       }
     };
     let effective_prompt = if prompt.trim().is_empty() && !items.is_empty() {
-      "请查看并处理我上传的附件。"
+      "Please review and process the attachment I uploaded."
     } else {
       prompt
     };
@@ -8304,11 +8304,11 @@ pub async fn resolve_approval_and_resume_in_session_with_auto_approve(
   auto_approve: Option<&MuseInlineAutoApprove<'_>>,
 ) -> ProtocolOutcome<ProtocolReply> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let clean_aid = approval_id.trim();
   if clean_aid.is_empty() {
-    return ProtocolOutcome::FallbackWebView("Muse 审批缺少 approval_id".to_string());
+    return ProtocolOutcome::FallbackWebView("Muse approval is missing approval_id".to_string());
   }
   if clean_aid.contains('/')
     || clean_aid.contains('?')
@@ -8316,7 +8316,7 @@ pub async fn resolve_approval_and_resume_in_session_with_auto_approve(
     || clean_aid.contains('\\')
     || clean_aid.contains("..")
   {
-    return ProtocolOutcome::FallbackWebView("Muse 审批 ID 格式无效".to_string());
+    return ProtocolOutcome::FallbackWebView("Invalid Muse approval ID format".to_string());
   }
   let client = match build_protocol_http_client(proxy_url, 25) {
     Ok(c) => c,
@@ -8367,13 +8367,13 @@ pub async fn resolve_approval_and_resume_in_session_with_auto_approve(
   {
     MuseDecideOutcome::Resolved(_) | MuseDecideOutcome::AlreadyResolved(_) => {}
     MuseDecideOutcome::NeedsAuth => {
-      return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+      return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
     }
     MuseDecideOutcome::HttpError(status, resp_val) => {
-      return ProtocolOutcome::FallbackWebView(format!("Muse 审批提交返回 HTTP {status}: {resp_val}"));
+      return ProtocolOutcome::FallbackWebView(format!("Submitting the Muse approval returned HTTP {status}: {resp_val}"));
     }
     MuseDecideOutcome::TransportError(e) => {
-      return ProtocolOutcome::FallbackWebView(format!("Muse 提交审批失败: {e}"));
+      return ProtocolOutcome::FallbackWebView(format!("Failed to submit the Muse approval: {e}"));
     }
   }
 
@@ -8411,7 +8411,7 @@ pub async fn sync_session_reply_or_approval(
   session_id: Option<&str>,
 ) -> ProtocolOutcome<ProtocolReply> {
   if cookie_header.trim().is_empty() {
-    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return ProtocolOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let client = match build_protocol_http_client(proxy_url, 20) {
     Ok(c) => c,
@@ -8451,7 +8451,7 @@ pub async fn sync_session_reply_or_approval(
   {
     Ok((st, val)) if (200..300).contains(&st) => val,
     Ok((st, _)) if st == 401 || st == 403 => {
-      return ProtocolOutcome::NeedsAuth("Muse 登录已过期".to_string());
+      return ProtocolOutcome::NeedsAuth("Muse sign-in expired".to_string());
     }
     Ok((st, val)) => {
       return ProtocolOutcome::FallbackWebView(format!("Muse 历史查询失败 HTTP {st}: {val}"));
@@ -8929,14 +8929,14 @@ pub(crate) async fn create_isolated_muse_session(
   title: &str,
 ) -> Result<String, String> {
   if cookie_header.trim().is_empty() {
-    return Err("缺少 Muse 登录 Cookie".to_string());
+    return Err("Missing Muse sign-in cookie".to_string());
   }
   let client = build_protocol_http_client(proxy_url, 30)?;
   let mut conn = match connect_muse_noise(&client, proxy_url, cookie_header).await {
     ProtocolOutcome::Ok(c) => c,
     ProtocolOutcome::NeedsAuth(m) | ProtocolOutcome::FallbackWebView(m) => return Err(m),
     ProtocolOutcome::NeedsApproval { .. } => {
-      return Err("建立 Muse 连接前存在待审批请求".to_string());
+      return Err("A pending approval request exists before establishing the Muse connection".to_string());
     }
   };
   start_isolated_muse_session_on_conn(&mut conn, title).await
@@ -9274,7 +9274,7 @@ where
   Fut: std::future::Future<Output = Result<(), String>>,
 {
   if params.cookie_header.trim().is_empty() {
-    return MuseStudioOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return MuseStudioOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let request_node_id = params.request_node_id.trim().to_string();
   if request_node_id.is_empty() {
@@ -9332,7 +9332,7 @@ where
     .filter(|s| !s.is_empty())
     .collect();
   let effective_prompt = if params.prompt.trim().is_empty() && !items.is_empty() {
-    "请查看并处理我上传的参考素材。"
+    "Please review and process the reference material I uploaded."
   } else {
     params.prompt.as_str()
   };
@@ -9437,7 +9437,7 @@ pub(crate) async fn resolve_studio_muse_approval_and_resume(
   progress_tx: Option<tokio::sync::mpsc::UnboundedSender<String>>,
 ) -> MuseStudioOutcome {
   if cookie_header.trim().is_empty() {
-    return MuseStudioOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return MuseStudioOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let clean_sid = session_id.trim();
   let clean_aid = approval_id.trim();
@@ -9445,7 +9445,7 @@ pub(crate) async fn resolve_studio_muse_approval_and_resume(
     return MuseStudioOutcome::NeedsVerify {
       session_id: clean_sid.to_string(),
       request_node_id: request_node_id.to_string(),
-      reason: "审批缺少 session_id 或 approval_id".to_string(),
+      reason: "Approval is missing session_id or approval_id".to_string(),
     };
   }
   let client = match build_protocol_http_client(proxy_url, 25) {
@@ -9516,20 +9516,20 @@ pub(crate) async fn resolve_studio_muse_approval_and_resume(
   }
   match res {
     Ok((st, _)) if st == 401 || st == 403 => {
-      return MuseStudioOutcome::NeedsAuth("Muse 登录已过期".to_string());
+      return MuseStudioOutcome::NeedsAuth("Muse sign-in expired".to_string());
     }
     Ok((st, val)) if !(200..300).contains(&st) && !matches!(st, 404 | 409 | 410) => {
       return MuseStudioOutcome::NeedsVerify {
         session_id: clean_sid.to_string(),
         request_node_id: request_node_id.to_string(),
-        reason: format!("Muse 审批提交返回 HTTP {st}: {val}"),
+        reason: format!("Submitting the Muse approval returned HTTP {st}: {val}"),
       };
     }
     Err(e) => {
       return MuseStudioOutcome::NeedsVerify {
         session_id: clean_sid.to_string(),
         request_node_id: request_node_id.to_string(),
-        reason: format!("Muse 提交审批失败: {e}"),
+        reason: format!("Failed to submit the Muse approval: {e}"),
       };
     }
     Ok(_) => {}
@@ -9596,7 +9596,7 @@ pub(crate) async fn sync_studio_muse_request_result(
   max_media_bytes: usize,
 ) -> MuseStudioOutcome {
   if cookie_header.trim().is_empty() {
-    return MuseStudioOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+    return MuseStudioOutcome::NeedsAuth("Missing Muse sign-in cookie".to_string());
   }
   let clean_sid = session_id.trim();
   let clean_nid = request_node_id.trim();
@@ -9646,7 +9646,7 @@ pub(crate) async fn sync_studio_muse_request_result(
     .await
   {
     Ok((st, _)) if st == 401 || st == 403 => {
-      MuseStudioOutcome::NeedsAuth("Muse 登录已过期".to_string())
+      MuseStudioOutcome::NeedsAuth("Muse sign-in expired".to_string())
     }
     Ok((st, val)) if (200..300).contains(&st) => {
       let has_user_entry = muse_history_turn_window(&val, clean_nid).is_some();
@@ -9709,7 +9709,7 @@ pub(crate) async fn download_studio_muse_media(
   max_media_bytes: usize,
 ) -> Result<(Vec<u8>, String), String> {
   if cookie_header.trim().is_empty() {
-    return Err("缺少 Muse 登录 Cookie".to_string());
+    return Err("Missing Muse sign-in cookie".to_string());
   }
   let max_bytes = max_media_bytes.clamp(1024 * 1024, MUSE_MAX_LOCAL_STREAM_BYTES as usize);
   let fallback = fallback_mime.unwrap_or("application/octet-stream");

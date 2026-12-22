@@ -238,7 +238,7 @@ function parseBatchCookieItems(
       out.push({ alias: "", rawCookies: trimmed });
       return out;
     } catch {
-      // 非完整单一 JSON 时回退到按块/按行拆分
+      // Fall back to block/line splitting when it is not one complete JSON value
     }
   }
 
@@ -306,13 +306,13 @@ type AccountDraft = {
 };
 
 const TIMEZONE_PRESETS: Array<{ label: string; value: string }> = [
-  { label: "跟随系统", value: "" },
-  { label: "纽约", value: "America/New_York" },
-  { label: "洛杉矶", value: "America/Los_Angeles" },
-  { label: "伦敦", value: "Europe/London" },
-  { label: "东京", value: "Asia/Tokyo" },
-  { label: "新加坡", value: "Asia/Singapore" },
-  { label: "上海", value: "Asia/Shanghai" },
+  { label: "System default", value: "" },
+  { label: "New York", value: "America/New_York" },
+  { label: "Los Angeles", value: "America/Los_Angeles" },
+  { label: "London", value: "Europe/London" },
+  { label: "Tokyo", value: "Asia/Tokyo" },
+  { label: "Singapore", value: "Asia/Singapore" },
+  { label: "Shanghai", value: "Asia/Shanghai" },
   { label: "UTC", value: "UTC" },
 ];
 
@@ -905,7 +905,7 @@ async function extractPdfTextFromBytes(bytes: Uint8Array): Promise<string> {
             .replace(/\s+/g, " ")
             .trim();
           if (line) {
-            const part = `--- 第 ${pageNum} 页 ---\n${line}`;
+            const part = `--- Page ${pageNum} ---\n${line}`;
             chunks.push(part);
             totalLen += part.length;
             if (totalLen >= 50_000) break;
@@ -915,7 +915,7 @@ async function extractPdfTextFromBytes(bytes: Uint8Array): Promise<string> {
         }
       }
       if (pdf.numPages > maxPages && chunks.length > 0) {
-        chunks.push(`...（PDF 共 ${pdf.numPages} 页，已提取前 ${maxPages} 页）`);
+        chunks.push(`...(PDF has ${pdf.numPages} pages; extracted the first ${maxPages})`);
       }
       return chunks.join("\n\n").slice(0, 50_000);
     } finally {
@@ -1906,19 +1906,22 @@ function isUnsupportedProviderId(
 
 const GROUP_SKILL_PRESETS: Array<Omit<GroupSharedSkill, "id" | "enabled">> = [
   {
-    name: "极致简洁中文",
-    description: "约束各成员直接给结论和关键点，禁止寒暄和铺垫。",
-    content: "统一使用简体中文回复；直接给结论、关键依据和可执行方案，禁止客套和冗余铺垫。",
+    name: "Concise replies",
+    description: "Ask every member to lead with the conclusion and key points, without introductions.",
+    content:
+      "Reply in the user's language; lead with the conclusion, key evidence, and an actionable plan. No small talk or filler.",
   },
   {
-    name: "架构与风险评审",
-    description: "从稳定性、边界情况、安全性和性能四个维度输出意见。",
-    content: "分析技术方案时优先检查边界情况、并发竞争、权限安全与资源占用，明确指出取舍与潜在风险。",
+    name: "Architecture and Risk Review",
+    description: "Review stability, edge cases, security, and performance.",
+    content:
+      "When analyzing a technical approach, first check edge cases, concurrency races, permission/security boundaries, and resource usage; call out trade-offs and potential risks explicitly. Reply in the user's language.",
   },
   {
-    name: "交叉事实核查",
-    description: "要求先指出前序发言或前提中的漏洞，再补充新结论。",
-    content: "若共享上下文或前序成员发言存在矛盾、假设漏洞或遗漏，请先指出修正，再给出补充判断。",
+    name: "Cross-check Facts",
+    description: "Identify gaps in earlier replies or assumptions before adding new conclusions.",
+    content:
+      "If the shared context or earlier members' replies contain contradictions, faulty assumptions, or omissions, point them out and correct them first, then add your own assessment. Reply in the user's language.",
   },
 ];
 
@@ -1935,8 +1938,8 @@ const BRAIN_MODEL_PRESETS: Array<{
 }> = [
   {
     presetId: "magpie",
-    label: "Magpie 本地",
-    name: "内置大脑",
+    label: "Magpie Local",
+    name: "Built-in Brain",
     baseUrl: "http://127.0.0.1:3425/v1",
     model: "claude-sonnet-4",
     supportsVision: true,
@@ -1944,7 +1947,7 @@ const BRAIN_MODEL_PRESETS: Array<{
   {
     presetId: "openai",
     label: "OpenAI",
-    name: "内置大脑",
+    name: "Built-in Brain",
     baseUrl: "https://api.openai.com/v1",
     model: "gpt-4o",
     supportsVision: true,
@@ -1952,15 +1955,15 @@ const BRAIN_MODEL_PRESETS: Array<{
   {
     presetId: "openrouter",
     label: "OpenRouter",
-    name: "内置大脑",
+    name: "Built-in Brain",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "anthropic/claude-sonnet-4",
     supportsVision: true,
   },
   {
     presetId: "gemini",
-    label: "Gemini 兼容",
-    name: "内置大脑",
+    label: "Gemini-compatible",
+    name: "Built-in Brain",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "gemini-2.5-pro",
     supportsVision: true,
@@ -1968,15 +1971,15 @@ const BRAIN_MODEL_PRESETS: Array<{
   {
     presetId: "deepseek",
     label: "DeepSeek",
-    name: "内置大脑",
+    name: "Built-in Brain",
     baseUrl: "https://api.deepseek.com/v1",
     model: "deepseek-chat",
     supportsVision: false,
   },
   {
     presetId: "ollama",
-    label: "Ollama 本地",
-    name: "内置大脑",
+    label: "Local Ollama",
+    name: "Built-in Brain",
     baseUrl: "http://127.0.0.1:11434/v1",
     model: "qwen2.5vl:7b",
     supportsVision: true,
@@ -2032,7 +2035,7 @@ const EXTERNAL_AGENT_PRESETS: Array<{
   },
   {
     presetId: "gemini",
-    label: "Gemini 兼容",
+    label: "Gemini-compatible",
     kind: "openai_api",
     name: "Gemini-2.5-Pro",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -2043,7 +2046,7 @@ const EXTERNAL_AGENT_PRESETS: Array<{
   },
   {
     presetId: "ollama",
-    label: "Ollama 本地",
+    label: "Local Ollama",
     kind: "openai_api",
     name: "Ollama-Qwen",
     baseUrl: "http://127.0.0.1:11434/v1",
@@ -2108,7 +2111,6 @@ const ICON_PANEL_RIGHT_CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" 
 const ICON_CHEVRON_DOWN = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 const ICON_CHEVRON_RIGHT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
 const ICON_COMMUNITY = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>`;
-const ICON_SPONSOR = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-8.5C1 9.1 2.7 5 6.5 5c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3C21.3 5 23 9.1 21.2 12.5 19 16.5 12 21 12 21z"/></svg>`;
 const ICON_WIN_MIN = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
 const ICON_WIN_MAX = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>`;
 const ICON_WIN_CLOSE = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>`;
@@ -2397,13 +2399,13 @@ applyTheme();
 
 const APPEARANCE_STORAGE_KEY = "maam_appearance_v1";
 const ACCENT_PRESETS: Array<{ label: string; color: string }> = [
-  { label: "紫罗兰", color: "#6d28d9" },
-  { label: "科技蓝", color: "#2563eb" },
-  { label: "青碧", color: "#0891b2" },
-  { label: "翠绿", color: "#10b981" },
-  { label: "暖橙", color: "#f97316" },
-  { label: "霓虹粉", color: "#ec4899" },
-  { label: "极简灰", color: "#64748b" },
+  { label: "Violet", color: "#6d28d9" },
+  { label: "Tech Blue", color: "#2563eb" },
+  { label: "Teal", color: "#0891b2" },
+  { label: "Emerald", color: "#10b981" },
+  { label: "Warm Orange", color: "#f97316" },
+  { label: "Neon Pink", color: "#ec4899" },
+  { label: "Minimal Gray", color: "#64748b" },
 ];
 
 const DEFAULT_APPEARANCE: AppearanceConfig = {
@@ -2655,10 +2657,10 @@ const DESKTOP_LIST_MAX_W = 400;
 const DESKTOP_LIST_COLLAPSE_THRESHOLD = 130;
 
 const REPLY_SOUND_PRESETS = [
-  { id: "crystal", label: "清脆琉璃", src: "/sounds/crystal.mp3" },
-  { id: "pop", label: "轻快气泡", src: "/sounds/pop.mp3" },
-  { id: "marimba", label: "温暖木琴", src: "/sounds/marimba.mp3" },
-  { id: "piano", label: "柔和钢琴", src: "/sounds/piano.mp3" },
+  { id: "crystal", label: "Crystal", src: "/sounds/crystal.mp3" },
+  { id: "pop", label: "Bubble Pop", src: "/sounds/pop.mp3" },
+  { id: "marimba", label: "Marimba", src: "/sounds/marimba.mp3" },
+  { id: "piano", label: "Soft Piano", src: "/sounds/piano.mp3" },
 ] as const;
 
 function resolveReplySoundPreset(id?: string | null) {
@@ -4322,7 +4324,12 @@ async function openCommunityModal(force = false): Promise<void> {
   }
 }
 
+// Sulvia ships without the upstream Diehao sponsor / lottery / special-thanks
+// pages: their entry points are hidden and no promo data is fetched.
+const DIEHAO_PROMO_ENABLED = false;
+
 async function openSpecialThanksModal(force = false): Promise<void> {
+  if (!DIEHAO_PROMO_ENABLED) return;
   await setModal({ kind: "thanks", loading: true, data: null });
   try {
     const data = await invoke<SpecialThanksInfo>("get_special_thanks", { force });
@@ -4336,9 +4343,9 @@ async function openSpecialThanksModal(force = false): Promise<void> {
         kind: "thanks",
         loading: false,
         data: {
-          title: "特别感谢",
-          subtitle: "感谢每一位赞赏与支持「叠号」的朋友",
-          footerTip: "排名不分先后，名单持续更新中；头像与昵称从远端配置实时同步。",
+          title: "Special thanks",
+          subtitle: "Thanks to everyone who supports Sulvia",
+          footerTip: "Order is not a ranking and the list keeps growing; avatars and nicknames sync live from remote config.",
           updatedAt: null,
           qq: [],
           wechat: [],
@@ -4519,6 +4526,7 @@ let welfareRefreshSeq = 0;
 let welfareRefreshInFlight: Promise<void> | null = null;
 
 async function refreshWelfareData(force = false, silent = true): Promise<void> {
+  if (!DIEHAO_PROMO_ENABLED) return;
   if (welfareRefreshInFlight && !force) {
     return welfareRefreshInFlight;
   }
@@ -4599,6 +4607,7 @@ async function refreshWelfareData(force = false, silent = true): Promise<void> {
 }
 
 async function openSponsorsModal(force = false): Promise<void> {
+  if (!DIEHAO_PROMO_ENABLED) return;
   trackSponsorImpressions(getActiveWelfareSponsors(), "welfare");
   await setModal({
     kind: "sponsors",
@@ -4622,6 +4631,7 @@ async function openSponsorsModal(force = false): Promise<void> {
 }
 
 async function openWelfareModal(preferredTab?: "lottery" | "wins", force = false): Promise<void> {
+  if (!DIEHAO_PROMO_ENABLED) return;
   const hasRound = hasActiveLotteryRound();
   const unclaimed = getUnclaimedWinsCount();
   const forceWinsAllowed = preferredTab === "wins";
@@ -4660,6 +4670,7 @@ async function openWelfareModal(preferredTab?: "lottery" | "wins", force = false
 }
 
 function renderSponsorsTopbarChip(): string {
+  if (!DIEHAO_PROMO_ENABLED) return "";
   const entry = getSponsorsEntryDisplay();
   if (!entry) return "";
   const badgeHtml = entry.badge
@@ -4669,6 +4680,7 @@ function renderSponsorsTopbarChip(): string {
 }
 
 function renderWelfareTopbarChip(): string {
+  if (!DIEHAO_PROMO_ENABLED) return "";
   const entry = getWelfareEntryDisplay();
   if (!entry) return "";
   const badgeHtml = entry.badge
@@ -4678,6 +4690,7 @@ function renderWelfareTopbarChip(): string {
 }
 
 function renderMobileWelfareEntry(): string {
+  if (!DIEHAO_PROMO_ENABLED) return "";
   const spEntry = getSponsorsEntryDisplay();
   const wfEntry = getWelfareEntryDisplay();
   const loggedIn = Boolean(snapshot?.cloudAccount?.loggedIn);
@@ -4824,6 +4837,7 @@ function renderSponsorCardsHtml(
 }
 
 function renderProxyPoolIpSponsorControl(isOpen: boolean, disabled: boolean): string {
+  if (!DIEHAO_PROMO_ENABLED) return "";
   const items = getActiveProxyPoolSponsors();
   if (items.length === 0) return "";
   const hasCoupon = items.some((it) => Boolean(it.couponCode));
@@ -4836,6 +4850,7 @@ function renderProxyPoolIpSponsorControl(isOpen: boolean, disabled: boolean): st
 }
 
 function renderProxyPoolIpSponsorPanel(): string {
+  if (!DIEHAO_PROMO_ENABLED) return "";
   const items = getActiveProxyPoolSponsors();
   if (items.length === 0) return "";
   return `
@@ -5073,9 +5088,6 @@ function renderDesktopLeftRail(state: ManagerSnapshot): string {
         <button id="community-btn" class="wx-rail-util-btn" title="${tHtml("加入 AI 交流群 · QQ 1138663613")}" type="button">
           ${ICON_COMMUNITY}
         </button>
-        <button id="sponsor-btn" class="wx-rail-util-btn" title="${tHtml("Token 赞助 · 支持项目持续维护")}" type="button">
-          ${ICON_SPONSOR}
-        </button>
         <button id="settings-btn" class="wx-rail-util-btn ${state.globalShortcutError || updateState.result?.hasUpdate ? "has-warn" : ""}" title="${state.globalShortcutError ? escapeHtml(state.globalShortcutError) : t("设置与外观")}" type="button">
           ${ICON_SETTINGS}
           ${state.globalShortcutError || updateState.result?.hasUpdate ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}
@@ -5229,7 +5241,6 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
           <button class="lg-topbar-chip ${desktopTab === "pools" ? "active" : ""}" data-desktop-tab="pools" type="button">${tHtml("代理池")}</button>
           <button class="lg-topbar-chip ${desktopTab === "notes" ? "active" : ""}" data-desktop-tab="notes" type="button">${tHtml("笔记本")}</button>
           ${extTabsHtml}
-          <button id="topbar-thanks-btn" class="lg-topbar-chip thanks-chip ${modal.kind === "thanks" ? "active" : ""}" title="${tHtml("特别感谢 · 赞赏支持名单")}" type="button">♥ ${tHtml("特别感谢")}</button>
           ${renderSponsorsTopbarChip()}
           ${renderWelfareTopbarChip()}
           ${splitModeControlHtml}
@@ -5252,7 +5263,7 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
               : `<span class="computer-control-dot" aria-hidden="true"></span>`;
           return `<button id="topbar-computer-control-btn" class="glass-icon-pill computer-control-pill ${activeClass}" title="${escapeHtml(tip)}" type="button">${ICON_COMPUTER_CONTROL}${badgeHtml}</button>`;
         })()}
-        <button id="topbar-refresh-btn" class="glass-icon-pill ${topbarRefreshing ? "spinning" : ""}" title="${tHtml("立即刷新云端配置（赞助商 / 福利活动 / 账号状态）")}" type="button" ${topbarRefreshing ? "disabled" : ""}>${ICON_REFRESH}</button>
+        <button id="topbar-refresh-btn" class="glass-icon-pill ${topbarRefreshing ? "spinning" : ""}" title="Refresh account status" type="button" ${topbarRefreshing ? "disabled" : ""}>${ICON_REFRESH}</button>
         <button id="glass-cmd-palette-btn" class="glass-cmd-pill" title="${tHtml("打开快速命令与搜索")}" type="button">
           <span>${tHtml("命令")}</span>
           <span class="glass-cmd-kbd">${kbdText}</span>
@@ -6253,7 +6264,7 @@ function renderDesktopDetailDrawer(
           ? `<div class="wx-task-deliverables">${(card.deliverables ?? [])
               .map(
                 (d) =>
-                  `<button class="wx-deliv-pill" data-copy-deliverable="${escapeHtml(d.pathOrUrl)}" title="${escapeHtml(`${d.pathOrUrl}（点击复制路径/链接）`)}" type="button">${d.kind === "image" ? "🖼" : d.kind === "url" ? "🔗" : "📄"} ${escapeHtml(d.label || d.pathOrUrl)}</button>`
+                  `<button class="wx-deliv-pill" data-copy-deliverable="${escapeHtml(d.pathOrUrl)}" title="${escapeHtml(`${d.pathOrUrl} (click to copy path/link)`)}" type="button">${d.kind === "image" ? "🖼" : d.kind === "url" ? "🔗" : "📄"} ${escapeHtml(d.label || d.pathOrUrl)}</button>`
               )
               .join("")}</div>`
           : "";
@@ -10639,10 +10650,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                     <span class="settings-nav-link-icon">${ICON_COMMUNITY}</span>
                     <span>${tHtml("AI 交流群")}</span>
                   </button>
-                  <button id="settings-sponsor-btn" class="settings-nav-link" type="button" title="${tHtml("微信支付 · 支付宝 · 币安支付")}">
-                    <span class="settings-nav-link-icon">${ICON_SPONSOR}</span>
-                    <span>${tHtml("Token 赞助")}</span>
-                  </button>
                   <button id="settings-update-btn" class="settings-nav-link" type="button">
                     <span class="settings-nav-link-icon">${ICON_UPDATE}</span>
                     <span>${tHtml("检查更新")}</span>
@@ -13002,7 +13009,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       { label: t("打开外观与毛玻璃设置"), tag: t("设置"), action: "open-appearance" },
       { label: t("切换浅色 / 深色主题"), tag: t("主题"), action: "cycle-theme" },
       { label: t("加入 AI 交流群"), tag: t("社区"), action: "open-community" },
-      { label: t("Token 赞助支持"), tag: t("赞赏"), action: "open-sponsor" },
     ];
     for (const qc of quickCmds) {
       if (!q || qc.label.toLowerCase().includes(q)) {
@@ -13158,22 +13164,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               </div>
             </div>
             <button id="account-refresh-btn" class="mini-btn" type="button" ${anyBusy ? "disabled" : ""}>${aModal.devicesBusy ? tHtml("刷新中") : tHtml("刷新")}</button>
-          </div>
-
-          <div class="account-panel-section account-wins-bar">
-            <div class="account-section-head" style="margin-bottom:0">
-              <span class="account-section-title">🏆 ${tHtml("我的奖品 / 领奖中心")}</span>
-              <div style="display:flex;align-items:center;gap:8px">
-                ${
-                  getUnclaimedWinsCount() > 0
-                    ? `<span class="welfare-entry-badge win">${tHtml("待领 {0}", getUnclaimedWinsCount())}</span>`
-                    : getMyWinsList().length > 0
-                      ? `<span class="account-section-meta">${tHtml("{0} 条记录", getMyWinsList().length)}</span>`
-                      : `<span class="account-section-meta">${tHtml("Pro / 节点 / 账号")}</span>`
-                }
-                <button id="account-open-my-wins-btn" class="mini-btn" type="button">${tHtml("查看奖品")}</button>
-              </div>
-            </div>
           </div>
 
           ${
@@ -14313,14 +14303,6 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="me-cell-main">
               <span class="me-cell-label">${tHtml("AI 交流群")}</span>
               <span class="me-cell-sub">${tHtml("QQ 群 1138663613 · 微信群 · Telegram 群")}</span>
-            </span>
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="sponsor-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_SPONSOR}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${tHtml("Token 赞助")}</span>
-              <span class="me-cell-sub">${tHtml("微信支付 · 支付宝 · 币安支付")}</span>
             </span>
             <span class="me-cell-arrow">›</span>
           </button>
@@ -15983,7 +15965,7 @@ function isAsciiWordChar(ch: string | undefined): boolean {
   return Boolean(ch && /^[A-Za-z0-9_]$/.test(ch));
 }
 
-const ALL_MENTION_KEYWORDS = ["全体成员", "所有人", "全体", "all"];
+const ALL_MENTION_KEYWORDS = ["全体成员", "所有人", "全体", "all", "semua"];
 
 function memberProviderTag(providerId: string): string {
   if (providerId === "muse") return "Muse";
@@ -21491,6 +21473,11 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
             sub: t("向全部有效成员转发"),
             insert: getLanguage() === "en" ? "all" : "全体成员",
           },
+          {
+            label: "semua",
+            sub: t("向全部有效成员转发"),
+            insert: "semua",
+          },
           ...groupByMemberCategory(
             state,
             activeGroup.members.map((m) => ({ key: m }))
@@ -21856,8 +21843,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       imWechatQrStatus: null,
       imWechatQrPolling: false,
       translationEngine: state.settings.translationEngine || "free",
-      translationTargetLang: state.settings.translationTargetLang || "zh-CN",
-      translationSecondaryLang: state.settings.translationSecondaryLang || "en",
+      translationTargetLang: state.settings.translationTargetLang || "en",
+      translationSecondaryLang: state.settings.translationSecondaryLang || "zh-CN",
       translationMuseUuids: [...(state.settings.translationMuseUuids ?? [])],
     };
     await setModal(openingModal);
@@ -27345,7 +27332,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     const jsonSnippet = JSON.stringify(
       {
         mcpServers: {
-          "diehao-desktop": {
+          "sulvia-desktop": {
             type: "http",
             url: endpoint,
             headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -27586,7 +27573,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     const base = modal.gwStatus?.baseUrl || `http://127.0.0.1:${modal.gwPortDraft || 19735}/v1`;
     const key = modal.gwStatus?.apiKey || state.settings.localGateway?.apiKey || "YOUR_API_KEY";
     const poolAlias = state.settings.localGateway?.pools.find((p) => p.enabled)?.modelAlias || "muse-pool";
-    const snippet = `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${poolAlias}","stream":true,"messages":[{"role":"user","content":"你好，请简短自我介绍"}]}'`;
+    const snippet = `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${poolAlias}","stream":true,"messages":[{"role":"user","content":"Hello, please introduce yourself briefly"}]}'`;
     void copyTextWithFlash(snippet, ev.currentTarget as HTMLButtonElement);
     showInlineNotice(t("已复制 curl 调用示例"));
   });

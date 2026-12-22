@@ -154,7 +154,7 @@ impl SessionManager {
             ExternalAgentKind::OpenaiApi => {
               crate::group_transport::execute_openai_api_turn(
                 &ext,
-                "你是帮助用户分析当前网页并规划下一步操作的助手，请直接清晰回复。",
+                "You are an assistant helping the user analyze the current web page and plan the next action; reply directly and clearly in the user's language.",
                 prompt,
                 |partial| {
                   if let Some(ref tx) = progress_tx {

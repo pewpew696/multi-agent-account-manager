@@ -3632,7 +3632,7 @@ impl SessionManager {
               });
             let clean_content = content.trim().chars().take(20000).collect::<String>();
             let base_p = if clean_content.is_empty() && !attachments.is_empty() {
-              "请查看并处理我上传的附件。"
+              "Please review and process the attachment I uploaded."
             } else {
               clean_content.as_str()
             };
@@ -3654,7 +3654,7 @@ impl SessionManager {
               id: user_msg_id.clone(),
               role: "user".to_string(),
               sender: None,
-              sender_name: "我（远程）".to_string(),
+              sender_name: "Me (remote)".to_string(),
               content: clean_content.clone(),
               created_at_ms: created_at_ms.min(now_ts),
               status: GroupReplyStatus::Done,

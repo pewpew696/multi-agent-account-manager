@@ -4102,7 +4102,7 @@ impl SessionManager {
         tauri::async_runtime::spawn(async move {
           let actions = crate::desktop_tools::parse_desktop_action_json(&raw_json);
           let (res_ok, host_label, summary_text) = if actions.is_empty() {
-            (false, "远程电脑".to_string(), "未解析到有效的 diehao-desktop 指令".to_string())
+            (false, "Remote computer".to_string(), "No valid diehao-desktop instruction could be parsed".to_string())
           } else {
             let (remote_hosts, webdav_cfg, local_dev_id, caller_name) = {
               let locked = mgr.inner.lock().await;

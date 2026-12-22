@@ -847,10 +847,10 @@ pub fn parse_workflow_mode_arg(raw: &str) -> Option<GroupWorkflowMode> {
 
 pub fn workflow_mode_label(mode: GroupWorkflowMode) -> &'static str {
   match mode {
-    GroupWorkflowMode::Parallel => "并发问答",
-    GroupWorkflowMode::Review => "协作评审",
-    GroupWorkflowMode::A2aRelay => "AI互传接力",
-    GroupWorkflowMode::Commander => "指挥官统筹",
+    GroupWorkflowMode::Parallel => "Parallel Q&A",
+    GroupWorkflowMode::Review => "Collaborative review",
+    GroupWorkflowMode::A2aRelay => "AI relay",
+    GroupWorkflowMode::Commander => "Commander coordination",
   }
 }
 
@@ -886,7 +886,7 @@ pub fn resolve_im_group_mentions(
     let token_l = token.to_ascii_lowercase();
     if matches!(
       token_l.as_str(),
-      "全体" | "全体成员" | "所有人" | "all"
+      "全体" | "全体成员" | "所有人" | "all" | "semua"
     ) {
       return (true, Vec::new());
     }
@@ -2297,6 +2297,7 @@ mod tests {
     assert_eq!(resolve_im_group_mentions("@1 @3 请回答", &members), (false, vec![k1.clone(), k3.clone()]));
     assert_eq!(resolve_im_group_mentions("@muse @cue 对比", &members), (false, vec![k1, k3]));
     assert_eq!(resolve_im_group_mentions("@全体 讨论一下", &members), (true, vec![]));
+    assert_eq!(resolve_im_group_mentions("@semua diskusi", &members), (true, vec![]));
     assert_eq!(resolve_im_group_mentions("联系 test@muse.com", &members), (false, vec![]));
   }
 }

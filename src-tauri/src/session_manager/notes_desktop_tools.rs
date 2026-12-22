@@ -1587,12 +1587,12 @@ impl SessionManager {
     }
 
     let summary_text = result_blocks.join("\n\n");
-    let mut trace = format!("[本机桌面控制执行结果]\n{summary_text}");
+    let mut trace = format!("[Local desktop control result]\n{summary_text}");
     if !screenshot_atts.is_empty() {
       trace.push_str(&format!("\n\n（已附带 {} 张最新屏幕截图，请结合截图继续）", screenshot_atts.len()));
     }
     if !aborted {
-      trace.push_str("\n\n请根据以上执行结果继续下一步操作（输出 ```diehao-desktop 代码块），或若任务已完成则直接向用户汇报结果（不要再输出代码块）。");
+      trace.push_str("\n\nBased on the execution result above, continue with the next action (output a ```diehao-desktop code block), or if the task is complete, report the result to the user directly (do not output another code block). Reply in the user's language.");
     }
     Some((trace, screenshot_atts, aborted))
   }
@@ -1835,7 +1835,7 @@ impl SessionManager {
     let actions = parse_desktop_action_json(&raw_json);
     let mut needs_approval = false;
     let (res_ok, host_label, summary_text) = if actions.is_empty() {
-      (false, "本机".to_string(), "未解析到有效的 diehao-desktop 指令".to_string())
+      (false, "This computer".to_string(), "No valid diehao-desktop instruction could be parsed".to_string())
     } else if is_emergency_stopped() {
       (false, "本机".to_string(), "已触发急停，桌面控制任务已中止".to_string())
     } else {
@@ -2008,7 +2008,7 @@ impl SessionManager {
           );
           let body = parts.join("\n\n");
           let summary = format!(
-            "[本机桌面控制执行结果]\n{body}\n\n请根据以上执行结果继续下一步操作（输出 ```diehao-desktop 代码块），或若任务已完成则直接向用户汇报结果（不要再输出代码块）。"
+            "[Local desktop control result]\n{body}\n\nBased on the execution result above, continue with the next action (output a ```diehao-desktop code block), or if the task is complete, report the result to the user directly (do not output another code block). Reply in the user's language."
           );
           (all_ok, last_host, summary)
         }
@@ -3278,9 +3278,9 @@ impl SessionManager {
     let total = candidates.len();
     let start = rr_counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % total;
     let prompt = format!(
-      "请将以下内容自然准确地翻译为{target_lang_name}。仅输出翻译后的纯文本，不要复述原文，不要附带时间、解释、引号或前后缀：\n\n{clipped_text}"
+      "Translate the following naturally and accurately into {target_lang_name}. Output only the translated plain text; do not repeat the original and do not add timestamps, explanations, quotes, or prefixes/suffixes:\n\n{clipped_text}"
     );
-    let sys = "你是专业多语种实时翻译助手，只输出翻译后的纯文本。";
+    let sys = "You are a professional multilingual real-time translation assistant; output only the translated plain text.";
     let mut last_err = String::new();
     for offset in 0..total {
       match &candidates[(start + offset) % total] {
@@ -3673,9 +3673,9 @@ impl SessionManager {
     if engine == "muse_side_chat" {
       if candidates.is_empty() {
         return Err(if selected_ids.is_empty() {
-          "未找到已登录的 Agent 账号，请在 AI 助手中添加并登录账号，或在设置中手动勾选".to_string()
+          "No signed-in agent account found; add and sign in to an account in AI Assistant, or select one manually in Settings".to_string()
         } else {
-          "所选用于翻译的 Agent 账号不存在，请在设置中重新勾选".to_string()
+          "The selected agent account for translation does not exist; select it again in Settings".to_string()
         });
       }
       static RR_IDX_SIDE_CHAT: std::sync::atomic::AtomicUsize =
@@ -3696,7 +3696,7 @@ impl SessionManager {
     if engine == "brain" {
       if brain_candidates.is_empty() {
         return Err(
-          "尚未配置本机内置大脑 / Agent 账号，请先在「本机大脑」中勾选已登录 Agent 或配置 API 后再试"
+          "No local built-in brain / agent account is configured yet; select a signed-in agent or configure an API under \"Local brain\" first, then retry"
             .to_string(),
         );
       }
@@ -3763,14 +3763,14 @@ impl SessionManager {
       .body(form_body)
       .send()
       .await
-      .map_err(|e| format!("免费翻译请求失败: {e}"))?;
+      .map_err(|e| format!("Free translation request failed: {e}"))?;
     if !resp.status().is_success() {
-      return Err(format!("免费翻译服务返回 HTTP {}", resp.status().as_u16()));
+      return Err(format!("Free translation service returned HTTP {}", resp.status().as_u16()));
     }
     let val: Value = resp
       .json()
       .await
-      .map_err(|e| format!("解析翻译结果失败: {e}"))?;
+      .map_err(|e| format!("Failed to parse the translation result: {e}"))?;
     let mut out = String::new();
     if let Some(segs) = val.get(0).and_then(|v| v.as_array()) {
       for seg in segs {
@@ -3781,7 +3781,7 @@ impl SessionManager {
     }
     let trimmed = out.trim().to_string();
     if trimmed.is_empty() {
-      return Err("未获取到翻译结果".to_string());
+      return Err("No translation result was obtained".to_string());
     }
     Ok(TranslateTextResult {
       translated_text: trimmed,
@@ -3836,6 +3836,8 @@ fn pick_smart_target_lang<'a>(text: &str, primary: &'a str, secondary: &'a str) 
   if matches!(primary, "zh-CN" | "zh" | "zh-TW") {
     "en"
   } else {
-    "zh-CN"
+    // Text already in the primary language (default English) and no usable
+    // secondary: fall back to the user's language instead of Chinese.
+    "id"
   }
 }

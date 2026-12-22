@@ -54,7 +54,7 @@ internal object AndroidDownloads {
     fun save(context: Context, filename: String, mimeType: String, writer: (OutputStream) -> Unit): Saved {
         require(filename.isNotBlank() && filename != "." && filename != ".." &&
             filename.none { it == '/' || it == '\\' || it.isISOControl() }) {
-            AccountSessionLanguage.text("无效的文件名", "Invalid filename")
+            "Invalid filename"
         }
         val effectiveMime = normalizeMimeType(filename, mimeType)
         val saveToGallery = isGalleryImageMime(effectiveMime)
@@ -88,17 +88,17 @@ internal object AndroidDownloads {
                 }
                 val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
                 resolver.insert(collection, values)
-                    ?: error(AccountSessionLanguage.text("无法创建下载文件", "Unable to create download file"))
+                    ?: error("Unable to create download file")
             }
             try {
                 resolver.openOutputStream(uri, "w")?.use(writer)
-                    ?: error(AccountSessionLanguage.text("无法写入下载文件", "Unable to write download file"))
+                    ?: error("Unable to write download file")
                 val pendingColumn = if (usedGallery) MediaStore.Images.Media.IS_PENDING else MediaStore.Downloads.IS_PENDING
                 val published = resolver.update(uri, ContentValues().apply {
                     put(pendingColumn, 0)
                 }, null, null)
                 check(published > 0) {
-                    AccountSessionLanguage.text("无法发布下载文件", "Unable to publish download file")
+                    "Unable to publish download file"
                 }
                 val actualName = runCatching {
                     resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -121,7 +121,7 @@ internal object AndroidDownloads {
             else -> context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: File(context.filesDir, "Download")
         }
         check(directory.isDirectory || directory.mkdirs() || directory.isDirectory) {
-            AccountSessionLanguage.text("无法创建下载目录", "Unable to create download folder")
+            "Unable to create download folder"
         }
         val dot = filename.lastIndexOf('.')
         val stem = if (dot > 0) filename.substring(0, dot) else filename

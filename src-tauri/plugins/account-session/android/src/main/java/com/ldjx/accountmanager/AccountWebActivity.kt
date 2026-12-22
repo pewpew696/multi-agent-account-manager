@@ -218,12 +218,12 @@ class AccountWebActivity : AppCompatActivity() {
                   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
                   const targetStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
                   const diffDays = Math.round((targetStart - todayStart) / 86400000);
-                  if (diffDays === 0) return '今天 ' + hhmm + ' 重置';
-                  if (diffDays === 1) return '明天 ' + hhmm + ' 重置';
+                  if (diffDays === 0) return 'Resets today at ' + hhmm;
+                  if (diffDays === 1) return 'Resets tomorrow at ' + hhmm;
                   if (d.getFullYear() === now.getFullYear()) {
-                    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hhmm + ' 重置';
+                    return 'Resets ' + (d.getMonth() + 1) + '/' + d.getDate() + ' at ' + hhmm;
                   }
-                  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hhmm + ' 重置';
+                  return 'Resets ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' at ' + hhmm;
                 };
                 const mapHarkSub = (node) => {
                   if (!(location.hostname || '').toLowerCase().endsWith('hark.com')) return null;
@@ -244,19 +244,19 @@ class AccountWebActivity : AppCompatActivity() {
                       const monthlyPct = hasMonthly ? Math.max(0, Math.min(100, Math.round((meters.poolUsed / meters.poolLimit) * 100))) : null;
                       if (hasDaily) {
                         return {
-                          planLabel: shortPlan ? (shortPlan + ' · 每日') : '每日上限',
-                          planValue: '已使用 ' + dailyPct + '%',
+                          planLabel: shortPlan ? (shortPlan + ' · Daily') : 'Daily limit',
+                          planValue: 'Used ' + dailyPct + '%',
                           planSubtext: formatHarkReset(meters.dailyResetsAt),
                           planUsedPercent: dailyPct,
-                          extraLabel: hasMonthly ? '每月上限' : null,
-                          extraValue: hasMonthly ? ('已使用 ' + monthlyPct + '%') : null,
+                          extraLabel: hasMonthly ? 'Monthly limit' : null,
+                          extraValue: hasMonthly ? ('Used ' + monthlyPct + '%') : null,
                           extraSubtext: hasMonthly ? formatHarkReset(meters.poolResetsAt) : null,
                           extraUsedPercent: monthlyPct
                         };
                       }
                       return {
-                        planLabel: shortPlan ? (shortPlan + ' · 每月') : '每月上限',
-                        planValue: '已使用 ' + monthlyPct + '%',
+                        planLabel: shortPlan ? (shortPlan + ' · Monthly') : 'Monthly limit',
+                        planValue: 'Used ' + monthlyPct + '%',
                         planSubtext: formatHarkReset(meters.poolResetsAt),
                         planUsedPercent: monthlyPct,
                         extraLabel: null,
@@ -271,22 +271,22 @@ class AccountWebActivity : AppCompatActivity() {
                   const rem = u.remaining ?? u.remaining_credits ?? u.remainingCredits ?? u.credits_remaining ?? u.creditsRemaining ?? u.balance ?? u.creditBalance ?? u.left;
                   const tot = u.total ?? u.limit ?? u.total_credits ?? u.totalCredits ?? u.max ?? u.allowance;
                   const used = u.used ?? u.used_credits ?? u.usedCredits ?? u.consumed;
-                  const planName = u.plan_name || u.planName || u.plan || node.plan_name || node.planName || node.plan || (typeof node.tier === 'string' ? node.tier : null) || (typeof u.name === 'string' ? u.name : null) || 'Hark 额度';
+                  const planName = u.plan_name || u.planName || u.plan || node.plan_name || node.planName || node.plan || (typeof node.tier === 'string' ? node.tier : null) || (typeof u.name === 'string' ? u.name : null) || 'Hark quota';
                   if (typeof rem === 'number' || typeof used === 'number') {
                     let usedPct = null;
                     let planVal = '';
                     if (typeof tot === 'number' && tot > 0) {
                       const actualUsed = typeof used === 'number' ? used : (tot - (typeof rem === 'number' ? rem : 0));
                       usedPct = Math.max(0, Math.min(100, Math.round((actualUsed / tot) * 100)));
-                      planVal = '已使用 ' + usedPct + '%';
+                      planVal = 'Used ' + usedPct + '%';
                     } else if (typeof rem === 'number') {
-                      planVal = '剩余 ' + rem;
+                      planVal = 'Remaining ' + rem;
                     }
                     const resetsAt = u.resets_at ?? u.resetsAt;
                     return {
                       planLabel: String(planName),
                       planValue: planVal,
-                      planSubtext: resetsAt ? ('将在 ' + new Date(resetsAt).toLocaleDateString() + ' 重置') : (u.period ? ('周期: ' + u.period) : null),
+                      planSubtext: resetsAt ? ('Resets on ' + new Date(resetsAt).toLocaleDateString()) : (u.period ? ('Period: ' + u.period) : null),
                       planUsedPercent: usedPct,
                       extraLabel: null,
                       extraValue: null,
@@ -313,7 +313,7 @@ class AccountWebActivity : AppCompatActivity() {
                   const planLabel = (typeof s.usageRowLabel === 'string' && s.usageRowLabel.trim())
                     || (typeof s.usage_row_label === 'string' && s.usage_row_label.trim())
                     || tierName
-                    || (subType === 'PAID' ? '订阅版' : subType === 'COMPLIMENTARY' ? '赠送版' : subType === 'FREE' ? '免费版' : '基础额度');
+                    || (subType === 'PAID' ? 'Subscription' : subType === 'COMPLIMENTARY' ? 'Complimentary' : subType === 'FREE' ? 'Free' : 'Base quota');
                   const rawPct = typeof u.percentUsed === 'number' ? u.percentUsed : u.percent_used;
                   const qStatus = u.quotaStatus || u.quota_status || '';
                   let planUsedPercent = null;
@@ -326,11 +326,11 @@ class AccountWebActivity : AppCompatActivity() {
                     || (typeof s.usage_row_value_label === 'string' && s.usage_row_value_label.trim())
                     || '';
                   const planValue = rawVal
-                    || (u.state === 'UNLIMITED' ? '无限额度'
-                      : planUsedPercent !== null ? ('已使用 ' + planUsedPercent + '%')
-                      : qStatus === 'DEPLETED' ? '已用尽'
-                      : qStatus === 'LOW' ? '额度偏低'
-                      : '额度充足');
+                    || (u.state === 'UNLIMITED' ? 'Unlimited quota'
+                      : planUsedPercent !== null ? ('Used ' + planUsedPercent + '%')
+                      : qStatus === 'DEPLETED' ? 'Used up'
+                      : qStatus === 'LOW' ? 'Low quota'
+                      : 'Quota available');
                   let planSubtext = (typeof s.statusSubtitle === 'string' && s.statusSubtitle.trim())
                     || (typeof s.status_subtitle === 'string' && s.status_subtitle.trim())
                     || (typeof s.usageRowFooter === 'string' && s.usageRowFooter.trim())
@@ -342,7 +342,7 @@ class AccountWebActivity : AppCompatActivity() {
                       const ms = rawReset > 100000000000 ? rawReset : rawReset * 1000;
                       const d = new Date(ms);
                       if (!Number.isNaN(d.getTime())) {
-                        planSubtext = '将在 ' + (d.getMonth() + 1) + '月' + d.getDate() + '日重置';
+                        planSubtext = 'Resets ' + (d.getMonth() + 1) + '/' + d.getDate();
                       }
                     }
                   }
@@ -358,12 +358,12 @@ class AccountWebActivity : AppCompatActivity() {
                   if (topupVal || (typeof topupTot === 'number' && topupTot > 0)) {
                     extraLabel = (typeof s.topupRowLabel === 'string' && s.topupRowLabel.trim())
                       || (typeof s.topup_row_label === 'string' && s.topup_row_label.trim())
-                      || '额外的使用额度';
+                      || 'Extra quota';
                     if (typeof topupTot === 'number' && topupTot > 0 && typeof topupBal === 'number') {
                       extraUsedPercent = Math.max(0, Math.min(100, Math.round(((topupTot - topupBal) / topupTot) * 100)));
                     }
-                    extraValue = topupVal || (extraUsedPercent !== null ? ('已使用 ' + extraUsedPercent + '%') : null);
-                    extraSubtext = '从不过期';
+                    extraValue = topupVal || (extraUsedPercent !== null ? ('Used ' + extraUsedPercent + '%') : null);
+                    extraSubtext = 'Never expires';
                   }
                   return {
                     planLabel,
@@ -440,13 +440,13 @@ class AccountWebActivity : AppCompatActivity() {
                     const total = node.total_credits ?? node.monthly_limit ?? node.quota_limit;
                     if (typeof total === 'number' && total > 0) {
                       const pct = Math.max(0, Math.min(100, Math.round((remCredits / total) * 100)));
-                      setQuota('剩余 ' + remCredits + '/' + total, pct);
+                      setQuota('Remaining ' + remCredits + '/' + total, pct);
                     } else {
-                      setQuota('剩余额度 ' + remCredits, null);
+                      setQuota('Quota remaining: ' + remCredits, null);
                     }
                   }
                   if (node.code === 'out_of_credits' || node.error === 'rate_limit_exceeded') {
-                    setQuota('额度已用尽', 0);
+                    setQuota('Quota used up', 0);
                   }
                   const keys = Object.keys(node);
                   for (let i = 0; i < keys.length && i < 24; i++) {
@@ -1100,7 +1100,7 @@ class AccountWebActivity : AppCompatActivity() {
                 if ((host === 'app.hark.com' || host.endsWith('.hark.com')) && typeof window.__maamRefreshHarkQuota === 'function') {
                   window.__maamRefreshHarkQuota(false);
                 }
-                let qText = isCustom ? '' : '正在同步额度…';
+                let qText = isCustom ? '' : 'Syncing quota…';
                 let qPct = -1;
                 let qDetailStr = '';
                 let dObj = isCustom ? null : (window.__maamQuotaDetail || null);
@@ -1120,23 +1120,26 @@ class AccountWebActivity : AppCompatActivity() {
                     const mMonthlyReset = bodyText.match(/(?:每月重置|Monthly reset)[\s:：·]*([^\n\r]{2,28})/i);
                     const fmtDomReset = (m) => {
                       if (!m || !m[1]) return null;
-                      const s = m[1].trim();
-                      return s ? (s.endsWith('重置') ? s : (s + ' 重置')) : null;
+                      const s = m[1].trim()
+                        .replace(/今天/g, 'Today')
+                        .replace(/明天/g, 'Tomorrow')
+                        .replace(/\s*重置$/, '');
+                      return s ? (/\breset$/i.test(s) ? s : (s + ' reset')) : null;
                     };
                     dObj = dPct !== null
                       ? {
-                          planLabel: '每日上限',
-                          planValue: '已使用 ' + dPct + '%',
+                          planLabel: 'Daily limit',
+                          planValue: 'Used ' + dPct + '%',
                           planSubtext: fmtDomReset(mDailyReset),
                           planUsedPercent: dPct,
-                          extraLabel: mPct !== null ? '每月上限' : null,
-                          extraValue: mPct !== null ? ('已使用 ' + mPct + '%') : null,
+                          extraLabel: mPct !== null ? 'Monthly limit' : null,
+                          extraValue: mPct !== null ? ('Used ' + mPct + '%') : null,
                           extraSubtext: mPct !== null ? fmtDomReset(mMonthlyReset) : null,
                           extraUsedPercent: mPct
                         }
                       : {
-                          planLabel: '每月上限',
-                          planValue: '已使用 ' + mPct + '%',
+                          planLabel: 'Monthly limit',
+                          planValue: 'Used ' + mPct + '%',
                           planSubtext: fmtDomReset(mMonthlyReset),
                           planUsedPercent: mPct,
                           extraLabel: null,
@@ -1158,9 +1161,9 @@ class AccountWebActivity : AppCompatActivity() {
                       if (max > 0) {
                         const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
                         dObj = {
-                          planLabel: 'Hark 用量',
-                          planValue: '已使用 ' + pct + '%',
-                          planSubtext: '当前 ' + cur + ' / ' + max,
+                          planLabel: 'Hark usage',
+                          planValue: 'Used ' + pct + '%',
+                          planSubtext: 'Current ' + cur + ' / ' + max,
                           planUsedPercent: pct,
                           extraLabel: null,
                           extraValue: null,
@@ -1597,12 +1600,12 @@ class AccountWebActivity : AppCompatActivity() {
         currentSpec = spec
         activeSessionGeneration.incrementAndGet()
         mainInputEnabled = false
-        backBtn.text = AccountSessionLanguage.text("← 账号", "← Accounts")
-        refreshBtn.text = AccountSessionLanguage.text("刷新", "Refresh")
-        closePopupBtn.text = AccountSessionLanguage.text("关闭认证", "Close")
-        downloadOpenBtn.text = AccountSessionLanguage.text("打开", "Open")
-        downloadDirBtn.text = AccountSessionLanguage.text("下载目录", "Downloads")
-        headerTitleView.text = AccountSessionLanguage.text("正在核验会话…", "Verifying session…")
+        backBtn.text = "← Accounts"
+        refreshBtn.text = "Refresh"
+        closePopupBtn.text = "Close"
+        downloadOpenBtn.text = "Open"
+        downloadDirBtn.text = "Downloads"
+        headerTitleView.text = "Verifying session…"
         loadingView.visibility = View.VISIBLE
 
         val cached = if (hasMultiProfile) RecentAccountPages.take(this, spec) else null
@@ -1618,10 +1621,7 @@ class AccountWebActivity : AppCompatActivity() {
                     AccountSessionCoordinator.emitSessionFailed(
                         spec.switchSeq,
                         spec.viewInstanceId,
-                        AccountSessionLanguage.text(
-                            "Android WebView Profile 核对不匹配，已阻止加载",
-                            "Android WebView profile verification failed",
-                        ),
+                        "Android WebView profile verification failed",
                     )
                     closingFromManager = true
                     finish()
@@ -1700,10 +1700,7 @@ class AccountWebActivity : AppCompatActivity() {
                         AccountSessionCoordinator.emitSessionFailed(
                             spec.switchSeq,
                             spec.viewInstanceId,
-                            AccountSessionLanguage.text(
-                                "顶层页面来源或资料归属核验未通过，已回退管理页",
-                                "Top-level page origin or profile ownership check failed",
-                            ),
+                            "Top-level page origin or profile ownership check failed",
                         )
                         closeAndFinishFromManager()
                         return
@@ -1735,10 +1732,7 @@ class AccountWebActivity : AppCompatActivity() {
                         AccountSessionCoordinator.emitSessionFailed(
                             spec.switchSeq,
                             spec.viewInstanceId,
-                            AccountSessionLanguage.text(
-                                "账号页面已被系统回收，请重新打开",
-                                "Account page was reclaimed by the system. Please reopen.",
-                            ),
+                            "Account page was reclaimed by the system. Please reopen.",
                         )
                         closeAndFinishFromManager()
                     }
@@ -1874,10 +1868,7 @@ class AccountWebActivity : AppCompatActivity() {
             AccountSessionCoordinator.emitSessionFailed(
                 spec.switchSeq,
                 spec.viewInstanceId,
-                AccountSessionLanguage.text(
-                    "打开 Android WebView 会话失败: $detail",
-                    "Failed to open Android WebView session: $detail",
-                ),
+                "Failed to open Android WebView session: $detail",
             )
             closingFromManager = true
             finish()
@@ -1926,10 +1917,7 @@ class AccountWebActivity : AppCompatActivity() {
             AccountSessionCoordinator.emitSessionFailed(
                 spec.switchSeq,
                 spec.viewInstanceId,
-                AccountSessionLanguage.text(
-                    "Android WebView 无法应用账号代理",
-                    "Android WebView could not apply the account proxy",
-                ),
+                "Android WebView could not apply the account proxy",
             )
             closeAndFinishFromManager()
         }
@@ -2031,7 +2019,7 @@ class AccountWebActivity : AppCompatActivity() {
                     return
                 }
                 val host = uri.host ?: ""
-                popupDomainLabel.text = AccountSessionLanguage.text("认证域名 · $host", "Sign-in domain · $host")
+                popupDomainLabel.text = "Sign-in domain · $host"
                 popupOverlayRoot.visibility = View.VISIBLE
                 view.visibility = View.VISIBLE
                 view.isFocusable = true
@@ -2392,7 +2380,7 @@ class AccountWebActivity : AppCompatActivity() {
                 return@setOnLongClickListener false
             }
             AlertDialog.Builder(this)
-                .setItems(arrayOf(AccountSessionLanguage.text("保存图片", "Save image"))) { _, _ ->
+                .setItems(arrayOf("Save image")) { _, _ ->
                     if (currentSpec !== spec || isFinishing || isDestroyed) return@setItems
                     val ua = runCatching { wv.settings.userAgentString }.getOrNull()
                     handleDownloadRequest(wv, spec, extra, ua, null, null, isPopup)
@@ -2496,10 +2484,7 @@ class AccountWebActivity : AppCompatActivity() {
             AccountSessionCoordinator.emitExternalAuthUnavailable(
                 spec.switchSeq,
                 spec.viewInstanceId,
-                AccountSessionLanguage.text(
-                    "Google OAuth 按政策需使用系统浏览器，请使用邮箱/手机号登录，或在账号设置中通过「导入 Cookie」载入登录态",
-                    "Google OAuth requires the system browser. Sign in with email/phone or import cookies in Account Settings.",
-                ),
+                "Google OAuth requires the system browser. Sign in with email/phone or import cookies in Account Settings.",
                 raw,
             )
             return true
@@ -2585,7 +2570,7 @@ class AccountWebActivity : AppCompatActivity() {
             }
             else -> {
                 showDownloadStatus(
-                    AccountSessionLanguage.text("暂不支持此下载链接协议", "Unsupported download link protocol"),
+                    "Unsupported download link protocol",
                     canOpen = false, showDir = false, isError = true, autoHide = true,
                 )
             }
@@ -2626,7 +2611,7 @@ class AccountWebActivity : AppCompatActivity() {
     ) {
         if (!probeAttachment) {
             showDownloadStatus(
-                AccountSessionLanguage.text("正在下载：$initialName…", "Downloading $initialName…"),
+                "Downloading $initialName…",
                 canOpen = false, showDir = false, isError = false, autoHide = false,
             )
         }
@@ -2638,7 +2623,7 @@ class AccountWebActivity : AppCompatActivity() {
             try {
                 val downloadProxy = resolveJavaNetProxy(spec.proxyUrl)
                 check(spec.proxyUrl.isNullOrBlank() || downloadProxy != null) {
-                    AccountSessionLanguage.text("下载无法应用账号代理", "Could not apply the account proxy to the download")
+                    "Could not apply the account proxy to the download"
                 }
                 val initialParsed = URL(rawUrl)
                 var currentUrl = initialParsed
@@ -2646,7 +2631,7 @@ class AccountWebActivity : AppCompatActivity() {
                     if (sessionGen != activeSessionGeneration.get()) return@execute
                     val scheme = currentUrl.protocol.lowercase()
                     if (scheme != "https" && (probeAttachment || scheme != "http")) {
-                        throw IllegalArgumentException(AccountSessionLanguage.text("不支持的下载地址协议", "Unsupported download URL protocol"))
+                        throw IllegalArgumentException("Unsupported download URL protocol")
                     }
                     val rawConn = if (downloadProxy != null) {
                         currentUrl.openConnection(downloadProxy)
@@ -2681,17 +2666,17 @@ class AccountWebActivity : AppCompatActivity() {
                         val loc = connection.getHeaderField("Location")
                         connection.disconnect()
                         conn = null
-                        if (loc.isNullOrBlank()) throw IllegalStateException(AccountSessionLanguage.text("下载重定向缺少目标地址", "Download redirect missing target URL"))
+                        if (loc.isNullOrBlank()) throw IllegalStateException("Download redirect missing target URL")
                         currentUrl = URL(currentUrl, loc)
                         continue
                     }
                     break
                 }
                 if (sessionGen != activeSessionGeneration.get()) return@execute
-                val response = conn ?: throw IllegalStateException(AccountSessionLanguage.text("下载重定向次数过多", "Too many download redirects"))
+                val response = conn ?: throw IllegalStateException("Too many download redirects")
                 val status = response.responseCode
                 if (status !in 200..299) {
-                    throw IllegalStateException(AccountSessionLanguage.text("服务器返回错误状态（HTTP $status）", "Server error (HTTP $status)"))
+                    throw IllegalStateException("Server error (HTTP $status)")
                 }
                 val contentDisp = response.getHeaderField("Content-Disposition")
                 val serverMime = response.contentType ?: declaredMime
@@ -2711,7 +2696,7 @@ class AccountWebActivity : AppCompatActivity() {
                     uiHandler.post {
                         if (activeSessionGeneration.get() == sessionGen) {
                             showDownloadStatus(
-                                AccountSessionLanguage.text("正在下载：$finalName…", "Downloading $finalName…"),
+                                "Downloading $finalName…",
                                 canOpen = false, showDir = false, isError = false, autoHide = false,
                             )
                         }
@@ -2725,7 +2710,7 @@ class AccountWebActivity : AppCompatActivity() {
                 onDownloadCompleted(sessionGen, saved)
             } catch (t: Throwable) {
                 if (confirmedDownload) {
-                    onDownloadFailed(sessionGen, t.message ?: AccountSessionLanguage.text("网络下载失败", "Network download failed"))
+                    onDownloadFailed(sessionGen, t.message ?: "Network download failed")
                 }
             } finally {
                 conn?.disconnect()
@@ -2742,7 +2727,7 @@ class AccountWebActivity : AppCompatActivity() {
         val commaIdx = dataUrl.indexOf(',')
         if (commaIdx <= 5) {
             showDownloadStatus(
-                AccountSessionLanguage.text("无效的数据下载链接", "Invalid data download link"),
+                "Invalid data download link",
                 canOpen = false, showDir = false, isError = true, autoHide = true,
             )
             return
@@ -2753,7 +2738,7 @@ class AccountWebActivity : AppCompatActivity() {
         val dataMime = meta.substringBefore(';').trim().ifEmpty { declaredMime ?: "application/octet-stream" }
         val fileName = sanitizeDownloadFilename(parseContentDispositionFilename(contentDisposition), dataMime)
         showDownloadStatus(
-            AccountSessionLanguage.text("正在保存：$fileName…", "Saving $fileName…"),
+            "Saving $fileName…",
             canOpen = false, showDir = false, isError = false, autoHide = false,
         )
         downloadExecutor.execute {
@@ -2769,7 +2754,7 @@ class AccountWebActivity : AppCompatActivity() {
                 }
                 onDownloadCompleted(sessionGen, saved)
             } catch (t: Throwable) {
-                onDownloadFailed(sessionGen, t.message ?: AccountSessionLanguage.text("保存数据失败", "Failed to save data"))
+                onDownloadFailed(sessionGen, t.message ?: "Failed to save data")
             }
         }
     }
@@ -2791,7 +2776,7 @@ class AccountWebActivity : AppCompatActivity() {
             )
         }
         showDownloadStatus(
-            AccountSessionLanguage.text("正在下载：$defaultName…", "Downloading $defaultName…"),
+            "Downloading $defaultName…",
             canOpen = false, showDir = false, isError = false, autoHide = false,
         )
         val quotedToken = JSONObject.quote(token)
@@ -2815,7 +2800,7 @@ class AccountWebActivity : AppCompatActivity() {
                     blob = await response.blob();
                   }
                   if (blob.size > $MAX_BLOB_DOWNLOAD_BYTES) {
-                    throw new Error(${JSONObject.quote(AccountSessionLanguage.text("文件超过 256MB 大小限制", "File exceeds 256MB limit"))});
+                    throw new Error(${JSONObject.quote("File exceeds 256MB limit")});
                   }
                   const mime = blob.type || '';
                   bridge.beginBlobDownload(token, hintName, mime);
@@ -2836,7 +2821,7 @@ class AccountWebActivity : AppCompatActivity() {
                   bridge.finishBlobDownload(token, ${if (isPopup) "true" else "false"});
                 } catch (e) {
                   try {
-                    bridge.failBlobDownload(token, (e && e.message) ? String(e.message) : ${JSONObject.quote(AccountSessionLanguage.text("读取 Blob 文件失败", "Failed to read blob file"))}, ${if (isPopup) "true" else "false"});
+                    bridge.failBlobDownload(token, (e && e.message) ? String(e.message) : ${JSONObject.quote("Failed to read blob file")}, ${if (isPopup) "true" else "false"});
                   } catch (_) {}
                 }
               })();
@@ -2922,14 +2907,14 @@ class AccountWebActivity : AppCompatActivity() {
                 uiHandler.post {
                     if (activeSessionGeneration.get() == meta.generation) {
                         showDownloadStatus(
-                            AccountSessionLanguage.text("正在下载：$resolvedName…", "Downloading $resolvedName…"),
+                            "Downloading $resolvedName…",
                             canOpen = false, showDir = false, isError = false, autoHide = false,
                         )
                     }
                 }
             } catch (t: Throwable) {
                 tempFile.delete()
-                onDownloadFailed(meta.generation, t.message ?: AccountSessionLanguage.text("无法创建临时下载文件", "Failed to create temporary download file"))
+                onDownloadFailed(meta.generation, t.message ?: "Failed to create temporary download file")
             }
         }
 
@@ -2954,7 +2939,7 @@ class AccountWebActivity : AppCompatActivity() {
                         activeBlobSessions.remove(token)
                         runCatching { active.stream.close() }
                         active.tempFile.delete()
-                        onDownloadFailed(active.generation, AccountSessionLanguage.text("文件超过 256MB 大小限制", "File exceeds 256MB limit"))
+                        onDownloadFailed(active.generation, "File exceeds 256MB limit")
                         return
                     }
                     active.stream.write(bytes)
@@ -2962,7 +2947,7 @@ class AccountWebActivity : AppCompatActivity() {
                 }
             } catch (t: Throwable) {
                 abortBlobSession(token)
-                onDownloadFailed(session.generation, t.message ?: AccountSessionLanguage.text("写入下载分片失败", "Failed to write download chunk"))
+                onDownloadFailed(session.generation, t.message ?: "Failed to write download chunk")
             }
         }
 
@@ -3008,7 +2993,7 @@ class AccountWebActivity : AppCompatActivity() {
                     }
                     onDownloadCompleted(session.generation, saved)
                 } catch (t: Throwable) {
-                    onDownloadFailed(session.generation, t.message ?: AccountSessionLanguage.text("导出文件失败", "Failed to export file"))
+                    onDownloadFailed(session.generation, t.message ?: "Failed to export file")
                 } finally {
                     session.tempFile.delete()
                 }
@@ -3028,7 +3013,7 @@ class AccountWebActivity : AppCompatActivity() {
                 }
             }
             if (gen != null) {
-                onDownloadFailed(gen, reason.ifBlank { AccountSessionLanguage.text("下载失败", "Download failed") })
+                onDownloadFailed(gen, reason.ifBlank { "Download failed" })
             }
         }
     }
@@ -3084,8 +3069,8 @@ class AccountWebActivity : AppCompatActivity() {
         val reqJson = JSONObject.quote(requestId)
         val payload = JSONObject().apply {
             put("ok", false)
-            put("hostName", AccountSessionLanguage.text("本机", "Local"))
-            put("summaryText", AccountSessionLanguage.text("用户已拒绝在远程电脑执行该操作", "User declined remote desktop action"))
+            put("hostName", "Local")
+            put("summaryText", "User declined remote desktop action")
         }.toString()
         evaluateMainWebViewJs("window.__diehaoOnDesktopResult && window.__diehaoOnDesktopResult($reqJson, $payload);")
     }
@@ -3115,9 +3100,9 @@ class AccountWebActivity : AppCompatActivity() {
                     return@runOnUiThread
                 }
                 AlertDialog.Builder(this@AccountWebActivity)
-                    .setTitle(AccountSessionLanguage.text("确认远程执行电脑操作", "Confirm Remote Desktop Action"))
+                    .setTitle("Confirm Remote Desktop Action")
                     .setMessage(summary)
-                    .setPositiveButton(AccountSessionLanguage.text("允许执行", "Allow")) { _, _ ->
+                    .setPositiveButton("Allow") { _, _ ->
                         AccountSessionCoordinator.emitDesktopActionRequested(
                             spec = spec,
                             requestId = requestId,
@@ -3125,7 +3110,7 @@ class AccountWebActivity : AppCompatActivity() {
                             approvedByUser = true,
                         )
                     }
-                    .setNegativeButton(AccountSessionLanguage.text("拒绝", "Deny")) { _, _ ->
+                    .setNegativeButton("Deny") { _, _ ->
                         notifyDesktopActionRejected(requestId)
                     }
                     .setOnCancelListener {
@@ -3158,7 +3143,7 @@ class AccountWebActivity : AppCompatActivity() {
         val buf = ByteArray(16 * 1024)
         while (true) {
             if (Thread.currentThread().isInterrupted || sessionGen != activeSessionGeneration.get()) {
-                throw InterruptedException(AccountSessionLanguage.text("会话已切换", "Session switched"))
+                throw InterruptedException("Session switched")
             }
             val n = input.read(buf)
             if (n <= 0) break
@@ -3174,9 +3159,9 @@ class AccountWebActivity : AppCompatActivity() {
             lastDownloadedMime = saved.mimeType
             lastDownloadedFallbackDir = saved.directory
             val prefix = when {
-                saved.inGallery -> AccountSessionLanguage.text("已保存到相册：", "Saved to Photos: ")
-                saved.publicDownloads -> AccountSessionLanguage.text("已保存到「下载」：", "Saved to Downloads: ")
-                else -> AccountSessionLanguage.text("已保存（应用下载目录）：", "Saved to app downloads: ")
+                saved.inGallery -> "Saved to Photos: "
+                saved.publicDownloads -> "Saved to Downloads: "
+                else -> "Saved to app downloads: "
             }
             showDownloadStatus(
                 text = "$prefix${saved.filename}",
@@ -3193,7 +3178,7 @@ class AccountWebActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed || sessionGen != activeSessionGeneration.get()) return@post
             lastDownloadedUri = null
             showDownloadStatus(
-                text = AccountSessionLanguage.text("下载失败：$reason", "Download failed: $reason"),
+                text = "Download failed: $reason",
                 canOpen = false,
                 showDir = false,
                 isError = true,
@@ -3249,10 +3234,7 @@ class AccountWebActivity : AppCompatActivity() {
             }
             if (runCatching { startActivity(generic) }.isFailure) {
                 showDownloadStatus(
-                    text = AccountSessionLanguage.text(
-                        "暂无可直接打开此格式的应用，请点「下载目录」查看",
-                        "No app can open this file type. Find it in Downloads.",
-                    ),
+                    text = "No app can open this file type. Find it in Downloads.",
                     canOpen = false,
                     showDir = true,
                     isError = false,
@@ -3279,9 +3261,9 @@ class AccountWebActivity : AppCompatActivity() {
         }.isSuccess
         if (!openedDoc) {
             val hint = lastDownloadedFallbackDir?.absolutePath
-                ?: AccountSessionLanguage.text("系统「文件管理 -> 下载」", "Files → Downloads")
+                ?: "Files → Downloads"
             showDownloadStatus(
-                text = AccountSessionLanguage.text("请前往 $hint 查看已下载文件", "Find downloaded files in $hint"),
+                text = "Find downloaded files in $hint",
                 canOpen = lastDownloadedUri != null,
                 showDir = false,
                 isError = false,
