@@ -723,6 +723,7 @@ export interface GroupChatRecord {
   threadBindings?: GroupThreadBinding[];
   crossMemberContext?: boolean;
   allowRelayReturn?: boolean;
+  a2aEnabled?: boolean;
   maxRevisitsPerMember?: number;
   taskCards?: GroupTaskCard[];
   relayTemplates?: GroupRelayTemplate[];

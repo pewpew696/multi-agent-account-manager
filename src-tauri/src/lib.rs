@@ -3246,6 +3246,7 @@ async fn update_group_workflow(
   cross_member_context: Option<bool>,
   allow_relay_return: Option<bool>,
   max_revisits_per_member: Option<u8>,
+  a2a_enabled: Option<bool>,
 ) -> Result<ManagerSnapshot, String> {
   if webview.label() != "manager" {
     return Err("仅账号管理页可以修改协作模式".to_string());
@@ -3259,6 +3260,7 @@ async fn update_group_workflow(
       cross_member_context,
       allow_relay_return,
       max_revisits_per_member,
+      a2a_enabled,
     )
     .await
 }
@@ -4042,15 +4044,6 @@ pub fn run() {
       get_site_adapters,
       save_site_adapter_overrides,
       reset_site_adapter_overrides,
-      check_for_updates,
-      download_and_install_update,
-      get_community_qr,
-      get_special_thanks,
-      get_sponsors,
-      get_current_lottery,
-      get_my_wins,
-      claim_lottery_win,
-      join_lottery,
       send_account_email_code,
       bind_account_email,
       window_control,
@@ -4086,11 +4079,9 @@ pub fn run() {
       delete_im_channel,
       start_wechat_ilink_qr_login,
       poll_wechat_ilink_qr_login,
-      record_telemetry_feature,
       record_client_diagnostic_log,
       build_diagnostic_preview,
       export_diagnostic_bundle,
-      submit_diagnostic_report,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")

@@ -2563,7 +2563,18 @@ impl SessionManager {
     reply_text: &str,
     deliverables: &[TaskDeliverable],
   ) -> String {
-    let snippet: String = reply_text.trim().chars().take(2000).collect();
+    let trimmed_reply = reply_text.trim();
+    let snippet: String = if trimmed_reply.chars().count() > 2400 {
+      // Head + tail: the @mention handoff usually sits at the end.
+      let head: String = trimmed_reply.chars().take(1400).collect();
+      let tail: String = trimmed_reply
+        .chars()
+        .skip(trimmed_reply.chars().count() - 900)
+        .collect();
+      format!("{head}\n...[trimmed]...\n{tail}")
+    } else {
+      trimmed_reply.to_string()
+    };
     let body = if snippet.is_empty() && !deliverables.is_empty() {
       "(The previous step produced only deliverables, with no explanatory text)".to_string()
     } else {
@@ -3155,9 +3166,10 @@ impl SessionManager {
             .max((tpl.steps.len().saturating_sub(1)) as u8)
             .min(MAX_GROUP_RELAY_HOPS)
         })
-        .unwrap_or(max_hops);
+        .unwrap_or_else(|| max_hops.max(6).min(MAX_GROUP_RELAY_HOPS));
 
-      let is_a2a_mode = locked.store.group_chats[g_idx].workflow_mode == GroupWorkflowMode::A2aRelay
+      let is_a2a_mode = (locked.store.group_chats[g_idx].a2a_enabled
+        && locked.store.group_chats[g_idx].workflow_mode != GroupWorkflowMode::Review)
         || msg_task_kind == Some(GroupTaskKind::A2aRelay)
         || card_template_info.is_some();
 
@@ -3168,17 +3180,20 @@ impl SessionManager {
       let mut pingpong_intercepted_msg: Option<Option<String>> = None;
 
       if is_a2a_mode && hop_depth < effective_max_hops {
-        let mut visited: Vec<AccountKey> = locked.store.group_chats[g_idx]
+        // Only members who actually spoke count as visited. Queued copies
+        // and a duplicate push of the current speaker used to inflate the
+        // revisit count and could kill a legitimate handoff.
+        let visited: Vec<AccountKey> = locked.store.group_chats[g_idx]
           .messages
           .iter()
           .filter(|message| {
-            message.task.as_ref().is_some_and(|task| {
-              task.kind == GroupTaskKind::A2aRelay && task.user_msg_id == user_msg_id
-            })
+            message.status == GroupReplyStatus::Done
+              && message.task.as_ref().is_some_and(|task| {
+                task.kind == GroupTaskKind::A2aRelay && task.user_msg_id == user_msg_id
+              })
           })
           .filter_map(|message| message.sender.clone())
           .collect();
-        visited.push(actual_key.clone());
 
         let explicit_targets = if reply_text.trim().is_empty() {
           Vec::new()
@@ -3186,9 +3201,9 @@ impl SessionManager {
           Self::select_a2a_relay_targets(
             &reply_text,
             &actual_key,
-            &eligible_members,
+            &Self::group_mention_members_locked(&locked, g_idx, &eligible_members),
             &visited,
-            2,
+            8,
             allow_return,
             max_revisits,
           )
@@ -3213,8 +3228,24 @@ impl SessionManager {
             .filter_map(|m| Some((m.sender.as_ref()?, m.content.as_str(), m.media.len())))
             .collect();
           let mut pingpong_reason: Option<String> = None;
+          let already_queued: Vec<AccountKey> = locked.store.group_chats[g_idx]
+            .messages
+            .iter()
+            .filter(|m| {
+              m.reply_to_id.as_deref() == Some(msg_id.as_str())
+                && matches!(
+                  m.status,
+                  GroupReplyStatus::Queued
+                    | GroupReplyStatus::Sending
+                    | GroupReplyStatus::Streaming
+                    | GroupReplyStatus::WaitingApproval
+                )
+            })
+            .filter_map(|m| m.sender.clone())
+            .collect();
           let filtered_targets: Vec<AccountKey> = explicit_targets
             .into_iter()
+            .filter(|t| !already_queued.contains(t))
             .filter(|t| {
               if let Some(reason) = Self::should_circuit_break_a2a_pingpong(
                 &chain_done_refs,
@@ -3458,7 +3489,7 @@ impl SessionManager {
             pending_approval: None,
             remote_id: None,
             note_actions: Vec::new(),
-            reply_to_id: None,
+            reply_to_id: Some(msg_id.clone()),
             task: Some(Box::new(next_task)),
           });
           spawned.push((target_key, reply_msg_id, relay_prompt.clone(), Some(next_hop)));
@@ -3506,22 +3537,37 @@ impl SessionManager {
           return;
         }
         self.emit_snapshot(&app, &snap);
-        for (target_key, new_msg_id, relay_prompt, next_hop_opt) in spawned {
+        for (spawn_idx, (target_key, new_msg_id, relay_prompt, next_hop_opt)) in
+          spawned.into_iter().enumerate()
+        {
           let next_hop = next_hop_opt.unwrap_or(hop_depth + 1);
           let mgr = Arc::clone(&self);
           let app_h = app.clone();
           let gid = group_id.clone();
           let uid = user_msg_id.clone();
-          tauri::async_runtime::spawn(mgr.run_group_a2a_chain(
-            app_h,
-            gid,
-            target_key,
-            new_msg_id,
-            uid,
-            relay_prompt,
-            next_hop,
-            None,
-          ));
+          tauri::async_runtime::spawn(async move {
+            if spawn_idx > 0 {
+              // Sequential start with a gap; Stop cancels queued hops too.
+              tokio::time::sleep(std::time::Duration::from_millis(
+                (spawn_idx as u64) * 1500,
+              ))
+              .await;
+              if mgr.group_stop_version(&gid) != stop_ver {
+                return;
+              }
+            }
+            mgr.run_group_a2a_chain(
+              app_h,
+              gid,
+              target_key,
+              new_msg_id,
+              uid,
+              relay_prompt,
+              next_hop,
+              None,
+            )
+            .await;
+          });
         }
       }
       None => {}
@@ -3698,7 +3744,7 @@ impl SessionManager {
         }
         let previous_len = messages.len();
         let ts = now_ms();
-        let stage_label = format!("指挥派单 · R{round}");
+        let stage_label = format!("Commander dispatch · R{round}");
         let mut created = Vec::with_capacity(tasks.len());
         for (offset, task) in tasks.into_iter().enumerate() {
           let w_msg_id = Uuid::new_v4().hyphenated().to_string();
@@ -3790,7 +3836,7 @@ impl SessionManager {
           round, max_rounds, &raw_user_content, &worker_outcomes, actual_cmd_key.provider_id.is_hark(),
         );
         let sid = Uuid::new_v4().hyphenated().to_string();
-        let stage_label = format!("指挥汇总 · R{round}");
+        let stage_label = format!("Commander summary · R{round}");
         let mut task = GroupReplyTask::new(&user_msg_id, &raw_user_content, GroupTaskKind::CommanderSummary);
         task.instruction = Some(synth_inst.clone());
         task.await_dispatch = actual_cmd_key.provider_id.is_dot() && round < max_rounds;

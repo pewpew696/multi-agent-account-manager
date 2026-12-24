@@ -22,7 +22,7 @@ use tokio_tungstenite::tungstenite::Message;
 use url::Url;
 
 const EVENT_SCOPE_DEFAULT: &str = "diehao-self-hosted-v1";
-const RAW_OFFICIAL_SERVER_URL: &str = match option_env!("DIEHAO_SERVER_URL") {
+const RAW_OFFICIAL_SERVER_URL: &str = match None::<&str> {
   Some(v) => v,
   None => "",
 };

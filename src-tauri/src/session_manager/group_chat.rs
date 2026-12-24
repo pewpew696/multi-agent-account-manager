@@ -534,6 +534,7 @@ impl SessionManager {
         thread_bindings: Vec::new(),
         cross_member_context: true,
         allow_relay_return: true,
+        a2a_enabled: true,
         max_revisits_per_member: 3,
         task_cards: Vec::new(),
         relay_templates: Vec::new(),
@@ -1292,6 +1293,7 @@ impl SessionManager {
     cross_member_context: Option<bool>,
     allow_relay_return: Option<bool>,
     max_revisits_per_member: Option<u8>,
+    a2a_enabled: Option<bool>,
   ) -> Result<ManagerSnapshot, String> {
     let clamped_hops = max_relay_hops.clamp(1, MAX_GROUP_RELAY_HOPS);
     let mut locked = self.inner.lock().await;
@@ -1307,6 +1309,7 @@ impl SessionManager {
     let prev_cross = locked.store.group_chats[idx].cross_member_context;
     let prev_allow_return = locked.store.group_chats[idx].allow_relay_return;
     let prev_revisits = locked.store.group_chats[idx].max_revisits_per_member;
+    let prev_a2a_enabled = locked.store.group_chats[idx].a2a_enabled;
 
     let next_commander = if let Some(raw_cmd) = commander {
       Self::normalize_group_member_key(&raw_cmd)
@@ -1334,6 +1337,9 @@ impl SessionManager {
     if let Some(revisits) = max_revisits_per_member {
       locked.store.group_chats[idx].max_revisits_per_member = revisits.clamp(1, 10);
     }
+    if let Some(enabled) = a2a_enabled {
+      locked.store.group_chats[idx].a2a_enabled = enabled;
+    }
 
     if let Err(err) = locked.persist_metadata() {
       locked.store.group_chats[idx].workflow_mode = prev_mode;
@@ -1342,6 +1348,7 @@ impl SessionManager {
       locked.store.group_chats[idx].cross_member_context = prev_cross;
       locked.store.group_chats[idx].allow_relay_return = prev_allow_return;
       locked.store.group_chats[idx].max_revisits_per_member = prev_revisits;
+      locked.store.group_chats[idx].a2a_enabled = prev_a2a_enabled;
       return Err(err);
     }
     self.mark_store_dirty();
@@ -1531,6 +1538,68 @@ impl SessionManager {
     eligible_members
   }
 
+  /// Eligible members plus their per-group title names (e.g. "Bilqis" in
+  /// "Bilqis — Pengawas") so @Bilqis / @「Bilqis」 resolve to that member.
+  pub(super) fn group_mention_members_locked(
+    locked: &InnerState,
+    g_idx: usize,
+    eligible_members: &[(AccountKey, String)],
+  ) -> Vec<(AccountKey, String)> {
+    let mut out: Vec<(AccountKey, String)> = eligible_members.to_vec();
+    let group = &locked.store.group_chats[g_idx];
+    for role in &group.member_roles {
+      if !eligible_members.iter().any(|(k, _)| k == &role.member) {
+        continue;
+      }
+      let title = role.title.trim();
+      if title.is_empty() {
+        continue;
+      }
+      let mut names = vec![title.to_string()];
+      let head = title
+        .split(['—', '–', '-', ':', '|', '/'])
+        .next()
+        .map(str::trim)
+        .unwrap_or("");
+      if !head.is_empty() && head != title {
+        names.push(head.to_string());
+      }
+      for name in names {
+        if !out.iter().any(|(k, a)| k == &role.member && a.eq_ignore_ascii_case(&name)) {
+          out.push((role.member.clone(), name));
+        }
+      }
+    }
+    out
+  }
+
+  /// Member named at the very start of the message ("Bilqis, buka cek...")
+  /// is the intended opener. Explicit @mentions are handled separately.
+  pub(super) fn leading_named_member(
+    content: &str,
+    mention_members: &[(AccountKey, String)],
+  ) -> Option<AccountKey> {
+    let text = content.trim_start().trim_start_matches('@').trim_start();
+    let mut names: Vec<(&AccountKey, &String)> =
+      mention_members.iter().map(|(k, a)| (k, a)).collect();
+    names.sort_by_key(|(_, a)| std::cmp::Reverse(a.chars().count()));
+    for (key, alias) in names {
+      let alias = alias.trim();
+      if alias.is_empty() {
+        continue;
+      }
+      if let Some(end) = Self::starts_with_ignore_case(text, alias) {
+        let next = text[end..].chars().next();
+        if next.is_none()
+          || next.is_some_and(|c| matches!(c, ',' | ':' | ' ' | '\t' | '\n' | '—' | '-'))
+        {
+          return Some(key.clone());
+        }
+      }
+    }
+    None
+  }
+
   #[cfg_attr(not(desktop), allow(dead_code))]
   pub(super) fn channel_display_label_locked(_locked: &InnerState, channel_pid: &ProviderId) -> String {
     if channel_pid.is_api() {
@@ -1689,7 +1758,14 @@ impl SessionManager {
     auto_channels: Option<Vec<String>>,
     now: u64,
   ) -> Result<Vec<(AccountKey, String, Option<ProviderId>)>, String> {
-    let (mention_all, mentioned_keys) = Self::parse_at_mentions(trimmed_content, eligible_members);
+    let mention_members = locked
+      .store
+      .group_chats
+      .iter()
+      .position(|g| g.id == group_id)
+      .map(|g_idx| Self::group_mention_members_locked(locked, g_idx, eligible_members))
+      .unwrap_or_else(|| eligible_members.to_vec());
+    let (mention_all, mentioned_keys) = Self::parse_at_mentions(trimmed_content, &mention_members);
     if mention_all {
       return Ok(
         eligible_members
@@ -1706,7 +1782,22 @@ impl SessionManager {
       .collect();
 
     let has_inline_mentions = !mentioned_keys.is_empty();
-    let explicit_targets: Vec<(AccountKey, String)> = if has_inline_mentions {
+    // "Bilqis, buka cek..." names the opener in plain text. That beats the
+    // Auto channel pick (which always landed on the sole API member, Pally).
+    // An explicit @mention still wins over the plain-text name.
+    let leading_opener = if has_inline_mentions {
+      None
+    } else {
+      Self::leading_named_member(trimmed_content, &mention_members)
+    };
+    let explicit_targets: Vec<(AccountKey, String)> = if let Some(opener) = &leading_opener {
+      eligible_members
+        .iter()
+        .find(|(ek, _)| ek == opener)
+        .cloned()
+        .into_iter()
+        .collect()
+    } else if has_inline_mentions {
       mentioned_keys
         .into_iter()
         .filter_map(|mk| {
@@ -1738,7 +1829,11 @@ impl SessionManager {
     }
 
     let mut parsed_channels: Vec<ProviderId> = Vec::new();
-    for raw_ch in auto_channels.unwrap_or_default() {
+    for raw_ch in if leading_opener.is_some() {
+      Vec::new()
+    } else {
+      auto_channels.unwrap_or_default()
+    } {
       if let Some(pid) = ProviderId::parse(&raw_ch) {
         if !parsed_channels.contains(&pid) {
           parsed_channels.push(pid);
@@ -1772,6 +1867,36 @@ impl SessionManager {
       auto_targets.push((picked_key, picked_alias, Some(channel_pid)));
     }
 
+    // In A2A/Commander with only an Auto channel selected, do not always
+    // open with the same (sole API) member: rotate to the eligible member
+    // assigned least recently, preferring the group commander in Commander.
+    if explicit_targets.is_empty() && !auto_targets.is_empty() {
+      let group = locked.store.group_chats.iter().find(|g| g.id == group_id);
+      if let Some(group) = group.filter(|g| {
+        matches!(g.workflow_mode, GroupWorkflowMode::Commander | GroupWorkflowMode::A2aRelay)
+      }) {
+        let commander_pick = (group.workflow_mode == GroupWorkflowMode::Commander)
+          .then_some(group.commander.as_ref())
+          .flatten()
+          .and_then(|key| eligible_members.iter().find(|(m, _)| m == key));
+        let rotated = commander_pick.or_else(|| {
+          eligible_members.iter().min_by_key(|(member, _)| {
+            locked
+              .account_last_assigned_ms
+              .get(member)
+              .copied()
+              .unwrap_or(0)
+          })
+        });
+        if let Some((member, alias)) = rotated {
+          locked
+            .account_last_assigned_ms
+            .insert(member.clone(), now);
+          return Ok(vec![(member.clone(), alias.clone(), None)]);
+        }
+      }
+    }
+
     if explicit_targets.is_empty() && auto_targets.is_empty() {
       if !requested_keys.is_empty() {
         return Err("The mentioned member is not signed in or is unavailable; please choose again".to_string());
@@ -1789,7 +1914,15 @@ impl SessionManager {
           .flatten();
         return Ok(preferred
           .and_then(|key| eligible_members.iter().find(|(member, _)| member == key))
-          .or_else(|| eligible_members.first())
+          .or_else(|| {
+            eligible_members.iter().min_by_key(|(member, _)| {
+              locked
+                .account_last_assigned_ms
+                .get(member)
+                .copied()
+                .unwrap_or(0)
+            })
+          })
           .map(|(member, alias)| vec![(member.clone(), alias.clone(), None)])
           .unwrap_or_default());
       }
@@ -1801,11 +1934,16 @@ impl SessionManager {
       );
     }
 
-    let mut combined: Vec<(AccountKey, String, Option<ProviderId>)> = explicit_targets
+    let mut combined: Vec<(AccountKey, String, Option<ProviderId>)> = Vec::new();
+    for target in explicit_targets
       .into_iter()
       .map(|(k, a)| (k, a, None))
-      .collect();
-    combined.extend(auto_targets);
+      .chain(auto_targets)
+    {
+      if !combined.iter().any(|(k, _, _)| k == &target.0) {
+        combined.push(target);
+      }
+    }
     Ok(combined)
   }
 
@@ -1875,7 +2013,7 @@ impl SessionManager {
 
       let group_automation_allowed = crate::extensions::is_group_automation_available(app).await;
       crate::observability::record_feature("chat.group.send");
-      let (snap, user_msg_id, workflow_mode, dispatch_jobs) = {
+      let (snap, user_msg_id, workflow_mode, dispatch_jobs, a2a_enabled) = {
         let mut locked = self.inner.lock().await;
         if !locked.conflicts.is_empty() {
           return Err("There is a UUID ownership conflict; resolve it before sending messages".to_string());
@@ -1953,6 +2091,10 @@ impl SessionManager {
         } else {
           locked.store.group_chats[g_idx].workflow_mode
         };
+        // A2A mention chaining is on in every mode except Review (whose
+        // pipeline already sequences members), unless switched off per group.
+        let a2a_enabled = locked.store.group_chats[g_idx].a2a_enabled
+          && workflow_mode != GroupWorkflowMode::Review;
         let valid_reply_to_id = reply_to_id
           .as_deref()
           .map(str::trim)
@@ -2030,7 +2172,7 @@ impl SessionManager {
             &effective_raw_content,
             match workflow_mode {
               GroupWorkflowMode::Commander if starts_commander => GroupTaskKind::CommanderPlan,
-              GroupWorkflowMode::A2aRelay => GroupTaskKind::A2aRelay,
+              _ if a2a_enabled => GroupTaskKind::A2aRelay,
               _ => GroupTaskKind::Reply,
             },
           );
@@ -2121,6 +2263,7 @@ impl SessionManager {
           user_id,
           workflow_mode,
           jobs,
+          a2a_enabled,
         )
       };
 
@@ -2163,7 +2306,7 @@ impl SessionManager {
               .await;
           });
         }
-        GroupWorkflowMode::A2aRelay => {
+        _ if a2a_enabled => {
           for (order_idx, member_key, msg_id, _, _) in dispatch_jobs {
             let mgr = Arc::clone(self);
             let app_handle = app.clone();
@@ -2172,7 +2315,9 @@ impl SessionManager {
             let raw_content = effective_raw_content.clone();
             tauri::async_runtime::spawn(async move {
               if order_idx > 0 {
-                tokio::time::sleep(std::time::Duration::from_millis((order_idx as u64) * 150))
+                // Sequential start: tagging everyone must not flood members
+                // (and the Instinct email queue) all at once.
+                tokio::time::sleep(std::time::Duration::from_millis((order_idx as u64) * 2000))
                   .await;
               }
               mgr
@@ -4499,6 +4644,7 @@ impl SessionManager {
       .max_relay_hops
       .clamp(1, MAX_GROUP_RELAY_HOPS)
       .max(tpl_min_hops)
+      .max(6)
       .min(MAX_GROUP_RELAY_HOPS);
     let is_a2a_active = (group.workflow_mode == GroupWorkflowMode::A2aRelay || is_a2a_task)
       && hop_depth < effective_max_hops;
@@ -4595,12 +4741,21 @@ impl SessionManager {
         .iter()
         .filter(|m| *m != member_key)
         .filter_map(|m| {
-          Self::resolve_member_alias_locked(&locked, m).map(|a| {
-            format!(
-              "@「{}」",
-              Self::format_disambiguated_member_mention_token(m, &a, &member_pairs)
-            )
-          })
+          let title_name = group
+            .member_roles
+            .iter()
+            .find(|r| &r.member == m)
+            .map(|r| {
+              r.title
+                .split(['—', '–', '-', ':', '|', '/'])
+                .next()
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string()
+            })
+            .filter(|t| !t.is_empty());
+          let display = title_name.or_else(|| Self::resolve_member_alias_locked(&locked, m))?;
+          Some(format!("@「{display}」"))
         })
         .collect::<Vec<_>>()
         .join(", ");

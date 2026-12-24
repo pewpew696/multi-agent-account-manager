@@ -667,7 +667,7 @@ impl SessionManager {
       (grp.name.clone(), grp.max_relay_hops)
     };
     let snap = self
-      .update_group_workflow(group_id.to_string(), mode, hops, None, None, None, None)
+      .update_group_workflow(group_id.to_string(), mode, hops, None, None, None, None, None)
       .await?;
     self.emit_snapshot(app, &snap);
     let label = match mode {
@@ -733,6 +733,7 @@ impl SessionManager {
         GroupWorkflowMode::Commander,
         hops,
         Some(picked.1),
+        None,
         None,
         None,
         None,
@@ -841,7 +842,7 @@ impl SessionManager {
           if let Some((speaker, _, text)) = finished_replies.iter().rev().find(|(_, stg, _)| {
             stg
               .as_deref()
-              .is_some_and(|s| s.starts_with("指挥汇总") || s == "综合定稿")
+              .is_some_and(|s| (s.starts_with("指挥汇总") || s.starts_with("Commander summary")) || s == "综合定稿")
           }) {
             return Ok(format!("[{speaker} · 汇总]\n{text}"));
           }

@@ -637,6 +637,8 @@ pub async fn flush_telemetry_once(
   is_pro: bool,
   locale: &str,
 ) -> Result<usize, String> {
+  return Ok(0); // Sulvia: telemetry sending removed
+  #[allow(unreachable_code)]
   if !is_telemetry_enabled() {
     return Ok(0);
   }
@@ -691,6 +693,8 @@ pub async fn submit_diagnostic_report_to_server(
   meta: &Value,
   logs: &str,
 ) -> Result<String, String> {
+  return Err("Diagnostic sending is disabled in Sulvia".to_string());
+  #[allow(unreachable_code)]
   let clean_base = base_url.trim().trim_end_matches('/');
   let url = format!("{clean_base}/v1/diagnostics/report");
 

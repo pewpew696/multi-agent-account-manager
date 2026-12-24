@@ -17,7 +17,7 @@ fn default_true() -> bool {
 }
 
 fn default_relay_hops() -> u8 {
-  2
+  6
 }
 
 fn default_relay_max_revisits() -> u8 {
@@ -1560,6 +1560,10 @@ pub struct GroupChatRecord {
   pub cross_member_context: bool,
   #[serde(default = "default_true")]
   pub allow_relay_return: bool,
+  /// Member @mentions trigger the tagged member in every workflow mode
+  /// (except Review). Default on; can be switched off per group.
+  #[serde(default = "default_true")]
+  pub a2a_enabled: bool,
   #[serde(default = "default_relay_max_revisits")]
   pub max_revisits_per_member: u8,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -3422,6 +3426,7 @@ fn migrate_from_value(root: impl std::borrow::Borrow<Value>) -> Result<(Accounts
         thread_bindings,
         cross_member_context,
         allow_relay_return,
+        a2a_enabled: true,
         max_revisits_per_member,
         task_cards,
         relay_templates,

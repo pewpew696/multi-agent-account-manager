@@ -1997,9 +1997,9 @@ const EXTERNAL_AGENT_PRESETS: Array<{
   args: string;
   supportsVision: boolean;
 }> = [
-  { presetId: "hermes", label: "Hermes (VPS)", kind: "openai_api", name: "Hermes", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/hermes/v1", model: "hermes", command: "", args: "", supportsVision: false },
-  { presetId: "pally", label: "Pally", kind: "openai_api", name: "Pally", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/pally/v1", model: "pally", command: "", args: "", supportsVision: false },
-  { presetId: "instinct", label: "Instinct", kind: "openai_api", name: "Instinct", baseUrl: "https://analyses-refine-presented-joseph.trycloudflare.com/instinct/v1", model: "instinct", command: "", args: "", supportsVision: false },
+  { presetId: "hermes", label: "Hermes (VPS)", kind: "openai_api", name: "Hermes", baseUrl: "https://sulvia-vps.tail9c64cb.ts.net/hermes/v1", model: "hermes", command: "", args: "", supportsVision: false },
+  { presetId: "pally", label: "Pally", kind: "openai_api", name: "Pally", baseUrl: "https://sulvia-vps.tail9c64cb.ts.net/pally/v1", model: "pally", command: "", args: "", supportsVision: false },
+  { presetId: "instinct", label: "Instinct", kind: "openai_api", name: "Instinct", baseUrl: "https://sulvia-vps.tail9c64cb.ts.net/instinct/v1", model: "instinct", command: "", args: "", supportsVision: false },
   {
     presetId: "openai",
     label: "OpenAI",
@@ -2084,7 +2084,6 @@ const ICON_COMPUTER_CONTROL = `<svg width="14" height="14" viewBox="0 0 24 24" f
 const ICON_EDIT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 const ICON_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
 const ICON_USER_PLUS = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`;
-const ICON_UPDATE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 const ICON_SETTINGS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 const ICON_THEME_DARK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 const ICON_THEME_LIGHT = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/></svg>`;
@@ -2110,7 +2109,6 @@ const ICON_PANEL_RIGHT_OPEN = `<svg width="15" height="15" viewBox="0 0 24 24" f
 const ICON_PANEL_RIGHT_CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/><polyline points="10 9 13 12 10 15"/></svg>`;
 const ICON_CHEVRON_DOWN = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 const ICON_CHEVRON_RIGHT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
-const ICON_COMMUNITY = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>`;
 const ICON_WIN_MIN = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
 const ICON_WIN_MAX = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>`;
 const ICON_WIN_CLOSE = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>`;
@@ -2576,6 +2574,7 @@ function isEffectiveAccountPro(state: ManagerSnapshot): boolean {
 }
 
 function shouldShowProAccountUi(state: ManagerSnapshot): boolean {
+  return false;
   return Boolean(
     proLicenseStatus?.enforced ||
       proLicenseStatus?.mode === "locked" ||
@@ -3731,6 +3730,53 @@ function modalOverlayClass(): string {
   return shouldAnimateModal ? "inline-modal animate-in" : "inline-modal";
 }
 const groupDrafts: Record<string, string> = {};
+
+// Per-group scheduled discussion opener (device-local). Fires only while the
+// app process is alive; Android may freeze/kill background apps, so this is
+// not a guaranteed alarm. Dedupe: one fire per group+date+slot.
+interface GroupScheduleCfg { enabled: boolean; times: string }
+function groupScheduleKey(groupId: string): string { return `sulvia_group_schedule_${groupId}`; }
+function loadGroupSchedule(groupId: string): GroupScheduleCfg {
+  try {
+    const raw = localStorage.getItem(groupScheduleKey(groupId));
+    if (raw) { const p = JSON.parse(raw); return { enabled: Boolean(p.enabled), times: String(p.times ?? "15:30,19:00,21:00") }; }
+  } catch { /* ignore */ }
+  return { enabled: false, times: "15:30,19:00,21:00" };
+}
+function saveGroupSchedule(groupId: string, cfg: GroupScheduleCfg): void {
+  try { localStorage.setItem(groupScheduleKey(groupId), JSON.stringify(cfg)); } catch { /* ignore */ }
+}
+let groupScheduleTimer: number | null = null;
+function startGroupScheduleWatcher(): void {
+  if (groupScheduleTimer !== null) return;
+  const tick = () => {
+    if (!snapshot) return;
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    for (const group of snapshot.groupChats ?? []) {
+      const cfg = loadGroupSchedule(group.id);
+      if (!cfg.enabled) continue;
+      const slots = cfg.times.split(",").map((s) => s.trim()).filter((s) => /^\d{1,2}:\d{2}$/.test(s))
+        .map((s) => { const [h, m] = s.split(":"); return `${h.padStart(2, "0")}:${m}`; });
+      if (!slots.includes(hhmm)) continue;
+      const firedKey = `sulvia_group_schedule_fired_${group.id}`;
+      const slotKey = `${dateKey} ${hhmm}`;
+      try {
+        if (localStorage.getItem(firedKey) === slotKey) continue;
+        localStorage.setItem(firedKey, slotKey);
+      } catch { continue; }
+      void callCommand("send_group_message", {
+        groupId: group.id,
+        content: `@semua Scheduled check ${hhmm}. Open the discussion now: state the latest facts, tag the next member who must respond, check risk before any decision, and close with a short conclusion. Do not wait to be led.`,
+        targetMembers: null,
+        autoChannels: null,
+      }).catch(() => { /* next slot retries */ });
+    }
+  };
+  groupScheduleTimer = window.setInterval(tick, 30000);
+  tick();
+}
 const groupReplyToMsgId: Record<string, string | null> = {};
 const groupAttachedFiles: Record<string, DirectDraftAttachment[]> = {};
 const groupTargets: Record<string, AccountKey[]> = {};
@@ -4309,6 +4355,7 @@ function renderGroupAvatarGrid(
 }
 
 async function openCommunityModal(force = false): Promise<void> {
+  return; // Sulvia: developer community removed
   await setModal({ kind: "community", loading: true, data: null });
   try {
     const data = await invoke<CommunityQrInfo>("get_community_qr", { force });
@@ -5085,9 +5132,6 @@ function renderDesktopLeftRail(state: ManagerSnapshot): string {
                </button>`
             : ""
         }
-        <button id="community-btn" class="wx-rail-util-btn" title="${tHtml("加入 AI 交流群 · QQ 1138663613")}" type="button">
-          ${ICON_COMMUNITY}
-        </button>
         <button id="settings-btn" class="wx-rail-util-btn ${state.globalShortcutError || updateState.result?.hasUpdate ? "has-warn" : ""}" title="${state.globalShortcutError ? escapeHtml(state.globalShortcutError) : t("设置与外观")}" type="button">
           ${ICON_SETTINGS}
           ${state.globalShortcutError || updateState.result?.hasUpdate ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}
@@ -5285,7 +5329,6 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
           return `<button id="open-account-btn" class="glass-account-pill is-logged-in" title="${tHtml("管理叠号账号：{0}", acctName)}" type="button"><span class="glass-account-avatar">${escapeHtml(initial)}</span><span class="glass-account-name">${escapeHtml(acctName)}</span>${isPro ? `<span class="account-pro-badge">PRO</span>` : ""}</button>`;
         })()}
         <button id="sync-btn" class="glass-icon-pill ${syncInd?.dotClass === "online" ? "active" : ""}" title="${escapeHtml(syncInd ? syncInd.tooltip : t("多端加密同步"))}" type="button">${ICON_SYNC}</button>
-        ${updateState.result?.hasUpdate ? `<button id="check-update-btn" class="lg-topbar-chip active" title="${tHtml("发现新版本")}" type="button">${tHtml("更新")}</button>` : ""}
         ${winControls}
       </div>
     </header>
@@ -8267,6 +8310,7 @@ function formatProgressSummary(evt: UpdateProgressEvent): string {
 }
 
 async function runCheckForUpdates(silent: boolean): Promise<void> {
+  return; // Sulvia: developer update checker removed
   if (updateState.checking || updateState.installing) return;
   updateState.checking = true;
   if (!silent) {
@@ -8769,7 +8813,6 @@ function renderUpdateModal(): string {
         ${bodyHtml}
         <div class="modal-footer">
           <button id="modal-cancel-btn" class="btn" type="button" ${updateState.installing ? "disabled" : ""}>${tHtml("关闭")}</button>
-          <button id="update-community-btn" class="btn" type="button">${tHtml("交流群")}</button>
           ${pageBtn}
           ${primaryBtn}
         </div>
@@ -8823,8 +8866,8 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const wechatQrSrc = info?.wechatQrDataUrl || "/community-wechat-qr.jpg";
     const qqQr2Src = info?.qr2DataUrl || "/community-qr-2.jpg";
     const wechatQr2Src = info?.wechatQr2DataUrl || "/community-wechat-qr-2.jpg";
-    const groupNumber = info?.wechatId || "550964438";
-    const groupNumber2 = info?.qqGroup2 || "1138663613";
+    const groupNumber = info?.wechatId || "";
+    const groupNumber2 = info?.qqGroup2 || "";
     const telegramUrl = info?.telegramUrl || "https://t.me/+MvesIGdQFGxiODk9";
     const qrBody = modal.loading
       ? `<div class="community-qr-placeholder"><div class="community-spinner"></div><span>${tHtml("正在获取最新交流群二维码…")}</span></div>`
@@ -8855,7 +8898,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           <div class="modal-title">${escapeHtml(t(info?.title || "加入「叠号」AI交流群"))}</div>
           <div class="modal-desc">${escapeHtml(t(info?.subtitle || "问题反馈 · 许愿新 AI 平台适配 · 交流多账号玩法"))}</div>
           <div class="community-qr-stage">${qrBody}</div>
-          <div class="community-tip-box">${escapeHtml(t(info?.groupTip || "1/2群已满可加3群：QQ 3群 1138663613，或扫码加入微信 3群 / 添加作者 QQ 550964438 或个人微信。"))}</div>
+          <div class="community-tip-box">${escapeHtml(t(info?.groupTip || "1/2群已满可加3群：QQ 3群 ，或扫码加入微信 3群 / 添加作者 QQ  或个人微信。"))}</div>
           <div class="community-wechat-row">
             <span>${tHtml("QQ 3群：")}<code>${escapeHtml(groupNumber2)}</code></span>
             <button class="btn mini-test-btn" data-copy-wechat="${escapeHtml(groupNumber2)}" type="button">${tHtml("复制群号")}</button>
@@ -8870,7 +8913,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           ${info?.updatedAt ? `<div class="modal-hint">${tHtml("更新时间：{0}", escapeHtml(info.updatedAt))}</div>` : ""}
           <div class="modal-footer">
             <button id="modal-cancel-btn" class="btn" type="button">${tHtml("关闭")}</button>
-            <button id="community-open-github-btn" class="btn" data-github-url="${escapeHtml(info?.githubUrl || "https://github.com/ldjx7/multi-agent-account-manager/discussions")}" type="button">${tHtml("GitHub 讨论区")}</button>
+            <button id="community-open-github-btn" class="btn" data-github-url="${escapeHtml(info?.githubUrl || "")}" type="button">${tHtml("GitHub 讨论区")}</button>
             <button id="community-refresh-btn" class="btn primary" type="button" ${modal.loading ? "disabled" : ""}>${modal.loading ? t("刷新中...") : t("刷新二维码")}</button>
           </div>
         </div>
@@ -10079,7 +10122,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       <label class="setting-row" for="modal-language-select">
         <span class="setting-label">${tHtml("界面语言")}</span>
         <select id="modal-language-select" class="modal-input setting-select">
-          <option value="zh-CN" lang="zh-CN" ${getLanguage() === "zh-CN" ? "selected" : ""}>简体中文</option>
           <option value="en" lang="en" ${getLanguage() === "en" ? "selected" : ""}>English</option>
         </select>
       </label>
@@ -10428,7 +10470,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           "<code>browser-extension</code>"
         )}</div>
       </div>
-      ${renderImChannelsSettingsCard(modal, state)}
+      
       ${(() => {
         const extCtx = buildDesktopExtensionContext(state);
         return getDesktopExtensions()
@@ -10646,15 +10688,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                   )
                   .join("")}
                 <div class="settings-nav-footer">
-                  <button id="settings-community-btn" class="settings-nav-link" type="button" title="${tHtml("QQ 群 1138663613 · 微信群 · Telegram 群")}">
-                    <span class="settings-nav-link-icon">${ICON_COMMUNITY}</span>
-                    <span>${tHtml("AI 交流群")}</span>
-                  </button>
-                  <button id="settings-update-btn" class="settings-nav-link" type="button">
-                    <span class="settings-nav-link-icon">${ICON_UPDATE}</span>
-                    <span>${tHtml("检查更新")}</span>
-                    ${updateState.result?.hasUpdate ? `<span class="settings-nav-badge">v${escapeHtml(updateState.result.latestVersion)}</span>` : ""}
-                  </button>
                 </div>
               </aside>
               <div class="settings-content-col">
@@ -13008,7 +13041,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       { label: state.cloudAccount?.loggedIn ? t("管理叠号账号与设备") : t("登录 / 注册叠号账号"), tag: t("账号"), action: "open-account" },
       { label: t("打开外观与毛玻璃设置"), tag: t("设置"), action: "open-appearance" },
       { label: t("切换浅色 / 深色主题"), tag: t("主题"), action: "cycle-theme" },
-      { label: t("加入 AI 交流群"), tag: t("社区"), action: "open-community" },
     ];
     for (const qc of quickCmds) {
       if (!q || qc.label.toLowerCase().includes(q)) {
@@ -14111,7 +14143,6 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
 }
 
 function renderMobileMeTab(state: ManagerSnapshot): string {
-  const hasUpdate = Boolean(updateState.result?.hasUpdate);
   const supportsPool = supportsAccountProxy(state.platform);
   const poolCount = (state.proxyPools ?? []).length;
   const extCount = (state.externalAgents ?? []).length;
@@ -14288,22 +14319,6 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
               <span class="me-cell-label">${tHtml("外观主题")}</span>
             </span>
             <span class="me-cell-val">${themeLabel(themeMode)}</span>
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="check-update-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_UPDATE}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${tHtml("检查更新")}</span>
-            </span>
-            ${hasUpdate ? `<span class="me-update-badge">v${escapeHtml(updateState.result!.latestVersion)}</span>` : ""}
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="community-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_COMMUNITY}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${tHtml("AI 交流群")}</span>
-              <span class="me-cell-sub">${tHtml("QQ 群 1138663613 · 微信群 · Telegram 群")}</span>
-            </span>
             <span class="me-cell-arrow">›</span>
           </button>
         </div>
@@ -17016,6 +17031,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   const workflowMode: GroupWorkflowMode = activeGroup.workflowMode ?? "parallel";
   const maxRelayHops = activeGroup.maxRelayHops ?? 2;
   const allowRelayReturn = activeGroup.allowRelayReturn !== false;
+  const a2aEnabled = activeGroup.a2aEnabled !== false;
+  const groupSchedule = loadGroupSchedule(activeGroup.id);
   const relayTemplates = activeGroup.relayTemplates ?? [];
   const selectedTplId = groupSelectedTemplateIds[activeGroup.id] ?? "";
   if (selectedTplId && !relayTemplates.some((tpl) => tpl.id === selectedTplId)) {
@@ -17360,8 +17377,9 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                 <button class="workflow-mode-btn ${workflowMode === "commander" ? "active" : ""}" data-workflow-mode="commander" type="button">${tHtml("指挥官")}</button>
               </div>
               ${commanderSelectHtml}
+              <button class="wx-toolbar-chip ${a2aEnabled ? "active" : ""}" data-toggle-a2a="1" type="button" title="Member @mentions trigger the tagged member">A2A</button>
               ${
-                workflowMode === "a2a_relay" || workflowMode === "commander"
+                a2aEnabled || workflowMode === "commander"
                   ? `<div class="workflow-hops-group compact">
                       <button class="workflow-hop-btn ${maxRelayHops === 2 ? "active" : ""}" data-relay-hops="2" type="button">${workflowMode === "commander" ? tHtml("2轮") : tHtml("2跳")}</button>
                       <button class="workflow-hop-btn ${maxRelayHops === 5 ? "active" : ""}" data-relay-hops="5" type="button">${workflowMode === "commander" ? tHtml("5轮") : tHtml("5跳")}</button>
@@ -17420,7 +17438,8 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             <button class="workflow-mode-btn ${workflowMode === "commander" ? "active" : ""}" data-workflow-mode="commander" type="button">${tHtml("指挥官")}</button>
           </div>
           ${commanderSelectHtml}
-          ${workflowMode === "a2a_relay" || workflowMode === "commander" ? `
+          <button class="workflow-mode-btn ${a2aEnabled ? "active" : ""}" data-toggle-a2a="1" type="button" title="Member @mentions trigger the tagged member">A2A</button>
+          ${a2aEnabled || workflowMode === "commander" ? `
             <div class="workflow-hops-group">
               <span class="workflow-label">${workflowMode === "commander" ? tHtml("轮次上限") : tHtml("接力上限")}</span>
               <button class="workflow-hop-btn ${maxRelayHops === 2 ? "active" : ""}" data-relay-hops="2" type="button">${workflowMode === "commander" ? tHtml("2轮") : tHtml("2跳")}</button>
@@ -17437,6 +17456,11 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           <span class="wx-toolbar-stop-wrap">${renderGroupStopButtonHtml(activeGroup)}</span>
           ${relayTemplateSelectHtml}
           <button class="workflow-mode-btn ${crossMemberContext ? "active" : ""}" data-toggle-cross-ctx="1" type="button" title="${tHtml("开启后成员可互看未读回复；盲测对比时可关闭")}">${tHtml("成员互看")}</button>
+        </div>
+        <div class="group-workflow-bar">
+          <button class="workflow-mode-btn ${groupSchedule.enabled ? "active" : ""}" data-toggle-group-schedule="1" type="button" title="Open discussion automatically at set times while the app is alive">Schedule</button>
+          <input id="group-schedule-times" class="group-hops-input" style="width:150px" type="text" value="${escapeHtml(groupSchedule.times)}" placeholder="15:30,19:00,21:00" aria-label="Schedule times" />
+          <span class="workflow-label">WIB, app must be alive</span>
         </div>
         ${harkWorkflowHintHtml}
         <div class="group-target-chips grouped">
@@ -20873,6 +20897,37 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         allowRelayReturn: !cur,
       });
     });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-toggle-a2a]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (modal.kind !== "none" || !state.activeGroupId) return;
+      const activeGroup = state.groupChats.find((g) => g.id === state.activeGroupId);
+      if (!activeGroup) return;
+      await callCommand("update_group_workflow", {
+        groupId: activeGroup.id,
+        workflowMode: activeGroup.workflowMode ?? "parallel",
+        maxRelayHops: activeGroup.maxRelayHops ?? 6,
+        commander: activeGroup.commander ?? null,
+        a2aEnabled: activeGroup.a2aEnabled === false,
+      });
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-toggle-group-schedule]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (modal.kind !== "none" || !state.activeGroupId) return;
+      const cfg = loadGroupSchedule(state.activeGroupId);
+      const input = document.querySelector<HTMLInputElement>("#group-schedule-times");
+      saveGroupSchedule(state.activeGroupId, { enabled: !cfg.enabled, times: input?.value.trim() || cfg.times });
+      startGroupScheduleWatcher();
+      rerenderPreservingScroll();
+    });
+  });
+  document.querySelector<HTMLInputElement>("#group-schedule-times")?.addEventListener("change", (ev) => {
+    if (!state.activeGroupId) return;
+    const cfg = loadGroupSchedule(state.activeGroupId);
+    saveGroupSchedule(state.activeGroupId, { enabled: cfg.enabled, times: (ev.currentTarget as HTMLInputElement).value.trim() || cfg.times });
   });
 
   document.querySelector<HTMLSelectElement>("#group-relay-template-select")?.addEventListener("change", (ev) => {
@@ -30219,6 +30274,7 @@ async function bootstrap(): Promise<void> {
     lastWelfareFocusRefreshAt = Date.now();
     void refreshWelfareData(true, true);
   }, 1500);
+  startGroupScheduleWatcher();
   window.setInterval(() => {
     void maybeAutoCheckForUpdates();
   }, 30 * 60 * 1000);
@@ -30422,7 +30478,7 @@ function createDraftImChannel(kind: ImChannelKind, state: ManagerSnapshot): ImCh
   };
 }
 
-function renderImChannelsSettingsCard(
+export function renderImChannelsSettingsCardUnused(
   m: Extract<ModalMode, { kind: "settings" }>,
   state: ManagerSnapshot
 ): string {

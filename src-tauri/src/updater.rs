@@ -7,12 +7,12 @@ use tauri::Emitter;
 use url::Url;
 
 const LATEST_MANIFEST_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/latest.json";
+  "";
 const GITHUB_LATEST_API_URL: &str =
-  "https://api.github.com/repos/ldjx7/multi-agent-account-manager/releases/latest";
+  "";
 const RELEASES_PAGE_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/releases";
-const RAW_SERVER_URL: &str = match option_env!("DIEHAO_SERVER_URL") {
+  "";
+const RAW_SERVER_URL: &str = match None::<&str> {
   Some(v) => v,
   None => "",
 };
@@ -1002,9 +1002,9 @@ pub async fn open_external_url(app: &AppHandle, raw_url: &str) -> Result<(), Str
 }
 
 const COMMUNITY_QR_JSON_URL: &str =
-  "https://raw.githubusercontent.com/ldjx7/multi-agent-account-manager/main/community.json";
+  "";
 const COMMUNITY_DISCUSSIONS_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/discussions";
+  "";
 const COMMUNITY_TELEGRAM_URL: &str = "https://t.me/+MvesIGdQFGxiODk9";
 const MAX_QR_IMAGE_BYTES: usize = 2 * 1024 * 1024;
 static COMMUNITY_QR_CACHE: tokio::sync::OnceCell<
@@ -1054,10 +1054,10 @@ fn fallback_community_qr() -> CommunityQrInfo {
     wechat_qr_data_url: None,
     qr2_data_url: None,
     wechat_qr2_data_url: None,
-    wechat_id: "550964438".to_string(),
-    qq_group2: "1138663613".to_string(),
+    wechat_id: "".to_string(),
+    qq_group2: "".to_string(),
     telegram_url: COMMUNITY_TELEGRAM_URL.to_string(),
-    group_tip: "Groups 1/2 are full; join group 3: QQ group 1138663613, or scan to join WeChat group 3 / add the author on QQ 550964438 or personal WeChat.".to_string(),
+    group_tip: "Groups 1/2 are full; join group 3: QQ group , or scan to join WeChat group 3 / add the author on QQ  or personal WeChat.".to_string(),
     github_url: COMMUNITY_DISCUSSIONS_URL.to_string(),
     updated_at: None,
     source: "fallback".to_string(),
@@ -1214,7 +1214,7 @@ pub async fn fetch_community_qr(force: bool) -> Result<CommunityQrInfo, String> 
 }
 
 const SPECIAL_THANKS_JSON_URL: &str =
-  "https://raw.githubusercontent.com/ldjx7/multi-agent-account-manager/main/thanks.json";
+  "";
 const MAX_THANKS_AVATAR_BYTES: usize = 512 * 1024;
 static SPECIAL_THANKS_CACHE: tokio::sync::OnceCell<
   tokio::sync::Mutex<Option<(std::time::Instant, SpecialThanksInfo)>>,
@@ -1418,7 +1418,7 @@ fn build_thanks_base(cfg: &RemoteThanksConfig, source: &str) -> SpecialThanksInf
 }
 
 fn fallback_special_thanks() -> SpecialThanksInfo {
-  let cfg = serde_json::from_str::<RemoteThanksConfig>(include_str!("../../thanks.json"))
+  let cfg = serde_json::from_str::<RemoteThanksConfig>("{}")
     .unwrap_or_default();
   let mut info = build_thanks_base(&cfg, "fallback");
   let map_plain = |entries: Vec<RemoteThanksEntry>| {

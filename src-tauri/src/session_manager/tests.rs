@@ -300,6 +300,50 @@
     );
   }
 
+  #[test]
+  fn a2a_leading_name_opener_and_title_tag_chain() {
+    let bilqis = AccountKey { provider_id: ProviderId::muse(), uuid: "00000000-0000-4000-8000-0000000000b1".into() };
+    let pally = AccountKey { provider_id: ProviderId::api(), uuid: "00000000-0000-4000-8000-0000000000b2".into() };
+    let laras = AccountKey { provider_id: ProviderId::muse(), uuid: "00000000-0000-4000-8000-0000000000b3".into() };
+    // Bilqis is the per-group title name; alias is the account name.
+    let mention_members = vec![
+      (bilqis.clone(), "asekboy98".to_string()),
+      (bilqis.clone(), "Bilqis".to_string()),
+      (pally.clone(), "Pally".to_string()),
+      (laras.clone(), "Laras sulky".to_string()),
+    ];
+    // Plain-text leading name opens, not Auto/Pally.
+    assert_eq!(
+      SessionManager::leading_named_member("Bilqis, buka cek sekarang dan tag Pally", &mention_members),
+      Some(bilqis.clone())
+    );
+    assert_eq!(
+      SessionManager::leading_named_member("buka cek sekarang", &mention_members),
+      None
+    );
+    // Bilqis tags Pally (bracket format) -> Pally.
+    assert_eq!(
+      SessionManager::select_a2a_relay_targets("@「Pally」 tanggapi cek ini", &bilqis, &mention_members, &[bilqis.clone()], 8, true, 3),
+      vec![pally.clone()]
+    );
+    // Pally tags Laras -> Laras, dedupe/visited does not kill the chain.
+    assert_eq!(
+      SessionManager::select_a2a_relay_targets("@Laras sulky kritik ticketnya", &pally, &mention_members, &[bilqis.clone(), pally.clone()], 8, true, 3),
+      vec![laras.clone()]
+    );
+    // Pally tags Bilqis by title -> Bilqis; self-tag never retriggers.
+    assert_eq!(
+      SessionManager::select_a2a_relay_targets("@Bilqis koreksi lognya @Pally", &pally, &mention_members, &[bilqis.clone(), pally.clone()], 8, true, 3),
+      vec![bilqis.clone()]
+    );
+    // Email tag format resolves.
+    let email_members = vec![(laras.clone(), "enakinbang98".to_string())];
+    assert_eq!(
+      SessionManager::parse_at_mentions("@enakinbang98@gmail.com sampaikan market", &email_members),
+      (false, vec![laras])
+    );
+  }
+
   #[cfg(desktop)]
   #[tokio::test]
   async fn group_turn_prompt_differential_sync_relay_and_rename() {
@@ -366,6 +410,7 @@
       thread_bindings: Vec::new(),
       cross_member_context: true,
       allow_relay_return: true,
+      a2a_enabled: true,
       max_revisits_per_member: 3,
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
@@ -730,6 +775,7 @@
         }],
         cross_member_context: true,
         allow_relay_return: true,
+        a2a_enabled: true,
         max_revisits_per_member: 3,
         task_cards: Vec::new(),
         relay_templates: Vec::new(),
@@ -746,7 +792,7 @@
     assert!(full.contains("ClaudeCLI"));
 
     let wf_snap = mgr
-      .update_group_workflow("g-hybrid-1".to_string(), GroupWorkflowMode::Review, 3, None, None, None, None)
+      .update_group_workflow("g-hybrid-1".to_string(), GroupWorkflowMode::Review, 3, None, None, None, None, None)
       .await
       .unwrap();
     assert_eq!(wf_snap.group_chats[0].workflow_mode, GroupWorkflowMode::Review);
@@ -893,6 +939,7 @@
       thread_bindings: Vec::new(),
       cross_member_context: true,
       allow_relay_return: true,
+      a2a_enabled: true,
       max_revisits_per_member: 3,
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
@@ -1025,6 +1072,7 @@
       thread_bindings: Vec::new(),
       cross_member_context: true,
       allow_relay_return: true,
+      a2a_enabled: true,
       max_revisits_per_member: 3,
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
@@ -1159,6 +1207,7 @@
         thread_bindings: vec![],
         cross_member_context: true,
         allow_relay_return: true,
+        a2a_enabled: true,
         max_revisits_per_member: 3,
         task_cards: Vec::new(),
         relay_templates: Vec::new(),
@@ -1649,6 +1698,7 @@
       thread_bindings: Vec::new(),
       cross_member_context: true,
       allow_relay_return: true,
+      a2a_enabled: true,
       max_revisits_per_member: 3,
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
@@ -1757,6 +1807,7 @@
       thread_bindings: Vec::new(),
       cross_member_context: true,
       allow_relay_return: true,
+      a2a_enabled: true,
       max_revisits_per_member: 3,
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
@@ -2083,6 +2134,7 @@
       thread_bindings: Vec::new(),
       cross_member_context: true,
       allow_relay_return: true,
+      a2a_enabled: true,
       max_revisits_per_member: 3,
       task_cards: Vec::new(),
       relay_templates: Vec::new(),
@@ -2253,7 +2305,7 @@
     assert_eq!(p_seen, "继续");
 
     mgr
-      .update_group_workflow(group_id.clone(), GroupWorkflowMode::Parallel, 2, None, Some(false), None, None)
+      .update_group_workflow(group_id.clone(), GroupWorkflowMode::Parallel, 2, None, Some(false), None, None, None)
       .await
       .unwrap();
     {
@@ -2284,7 +2336,7 @@
     assert!(!p_quote.contains("alice"));
 
     mgr
-      .update_group_workflow(group_id.clone(), GroupWorkflowMode::Parallel, 2, None, Some(true), None, None)
+      .update_group_workflow(group_id.clone(), GroupWorkflowMode::Parallel, 2, None, Some(true), None, None, None)
       .await
       .unwrap();
     {
@@ -2529,4 +2581,41 @@
     let preview = cached[0].text_preview.as_deref().unwrap_or("");
     assert_eq!(preview.chars().count(), 1500);
     let _ = std::fs::remove_dir_all(&tmp);
+  }
+
+  #[test]
+  fn a2a_member_mention_triggers_tagged_member_with_guards() {
+    let bilqis = AccountKey { provider_id: ProviderId::muse(), uuid: "00000000-0000-4000-8000-0000000000b1".to_string() };
+    let pally = AccountKey { provider_id: ProviderId::api(), uuid: "00000000-0000-4000-8000-0000000000b2".to_string() };
+    let laras = AccountKey { provider_id: ProviderId::muse(), uuid: "00000000-0000-4000-8000-0000000000b3".to_string() };
+    let members = vec![
+      (bilqis.clone(), "Bilqis".to_string()),
+      (pally.clone(), "Pally".to_string()),
+      (laras.clone(), "Laras sulky".to_string()),
+    ];
+    // Member message tagging another member triggers exactly that member,
+    // bracketed form included, duplicates collapsed.
+    assert_eq!(
+      SessionManager::select_a2a_relay_targets(
+        "@「Pally」 cek ticket ini. @Pally tolong jawab.",
+        &bilqis, &members, &[bilqis.clone()], 8, true, 3,
+      ),
+      vec![pally.clone()]
+    );
+    // Never triggers itself.
+    assert!(SessionManager::select_a2a_relay_targets(
+      "@Bilqis catatan untuk diri sendiri", &bilqis, &members, &[], 8, true, 3,
+    ).is_empty());
+    // Tag-all expands to every other member in order (spawned sequentially).
+    assert_eq!(
+      SessionManager::select_a2a_relay_targets(
+        "@semua diskusi dibuka", &bilqis, &members, &[bilqis.clone()], 8, true, 3,
+      ),
+      vec![pally.clone(), laras.clone()]
+    );
+    // Revisit cap stops ping-pong: Pally already visited 3 times.
+    assert!(SessionManager::select_a2a_relay_targets(
+      "@Pally lagi", &bilqis, &members,
+      &[pally.clone(), pally.clone(), pally.clone()], 8, true, 3,
+    ).is_empty());
   }
